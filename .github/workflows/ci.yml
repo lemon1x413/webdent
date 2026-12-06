@@ -11,6 +11,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://webdent:webdent@localhost:5432/webdent
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
