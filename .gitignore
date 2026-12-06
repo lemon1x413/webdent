@@ -10,3 +10,5 @@ coverage/
 uploads/
 .DS_Store
 .idea/
+next-env.d.ts
+*.tsbuildinfo
