@@ -1,0 +1,5 @@
+dist
+.next
+coverage
+generated
+package-lock.json
