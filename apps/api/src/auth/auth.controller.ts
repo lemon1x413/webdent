@@ -4,6 +4,7 @@ import { AuthService } from './auth.service';
 import { CurrentUser, Public } from './decorators';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { RequestPasswordResetDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SESSION_COOKIE, type SessionPayload, sessionCookieOptions, setSession } from './session';
 
@@ -41,6 +42,20 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     setSession(res, await this.auth.changePassword(session.sub, dto));
+  }
+
+  @Public()
+  @Post('password-reset')
+  @HttpCode(204)
+  requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
+    return this.auth.requestPasswordReset(dto);
+  }
+
+  @Public()
+  @Post('password-reset/confirm')
+  @HttpCode(204)
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto);
   }
 
   @Get('me')
