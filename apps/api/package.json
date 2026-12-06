@@ -8,7 +8,7 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/src/main",
     "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --passWithNoTests",
-    "test:e2e": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --config ./test/jest-e2e.json"
+    "test:e2e": "node --env-file-if-exists=.env --experimental-vm-modules ../../node_modules/jest/bin/jest.js --config ./test/jest-e2e.json"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",

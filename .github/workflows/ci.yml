@@ -11,6 +11,19 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: webdent
+          POSTGRES_PASSWORD: webdent
+          POSTGRES_DB: webdent
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U webdent"
+          --health-interval 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://webdent:webdent@localhost:5432/webdent
     steps:
@@ -24,4 +37,5 @@ jobs:
       - run: npm run format:check
       - run: npm run build
       - run: npm test
+      - run: npm exec -w @webdent/api -- prisma migrate deploy
       - run: npm run test:e2e
