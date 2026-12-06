@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { CurrentUser, Public } from './decorators';
@@ -14,12 +15,14 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @UseGuards(ThrottlerGuard)
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
 
   @Public()
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const { token, user } = await this.auth.login(dto);
@@ -35,6 +38,7 @@ export class AuthController {
   }
 
   @Post('password')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(204)
   async changePassword(
     @CurrentUser() session: SessionPayload,
@@ -46,6 +50,7 @@ export class AuthController {
 
   @Public()
   @Post('password-reset')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(204)
   requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
     return this.auth.requestPasswordReset(dto);
@@ -53,6 +58,7 @@ export class AuthController {
 
   @Public()
   @Post('password-reset/confirm')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(204)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
