@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma, User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -31,10 +31,11 @@ export class AuthService {
       role: user.role,
       tv: user.tokenVersion,
     };
-    return {
-      token: await this.jwt.signAsync(payload),
-      user: { id: user.id, clinicId: user.clinicId, role: user.role, fullName: user.fullName },
-    };
+    return { token: await this.jwt.signAsync(payload), user: publicUser(user) };
+  }
+
+  async me(userId: string) {
+    return publicUser(await this.prisma.user.findUniqueOrThrow({ where: { id: userId } }));
   }
 
   async register(dto: RegisterDto) {
@@ -63,4 +64,8 @@ export class AuthService {
       throw e;
     }
   }
+}
+
+function publicUser(user: User) {
+  return { id: user.id, clinicId: user.clinicId, role: user.role, fullName: user.fullName };
 }

@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { requiredEnv } from '../env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { JwtGuard, RolesGuard } from './guards';
 import { SESSION_TTL_SECONDS } from './session';
 
 @Module({
@@ -13,6 +15,11 @@ import { SESSION_TTL_SECONDS } from './session';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [
+    AuthService,
+    // Order matters: JwtGuard sets req.user, RolesGuard reads it.
+    { provide: APP_GUARD, useClass: JwtGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
 export class AuthModule {}
