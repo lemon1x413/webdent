@@ -1,0 +1,98 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { createTestApp, deleteClinics, login, PASSWORD, registerClinic } from './helpers';
+
+describe('/api/staff', () => {
+  let app: INestApplication;
+  let clinic: Awaited<ReturnType<typeof registerClinic>>;
+  let other: Awaited<ReturnType<typeof registerClinic>>;
+  const unique = () => `staff-${crypto.randomUUID()}@test.webdent`;
+
+  const add = (cookie: string, role: string, email = unique()) =>
+    request(app.getHttpServer())
+      .post('/api/staff')
+      .set('Cookie', cookie)
+      .send({ role, fullName: `New ${role}`, email, password: PASSWORD });
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    clinic = await registerClinic(app, 'Staff');
+    other = await registerClinic(app, 'Other');
+  });
+
+  afterAll(async () => {
+    await deleteClinics(app, clinic.clinicId, other.clinicId);
+    await app.close();
+  });
+
+  it('lets the owner add administrators and doctors, and an administrator only doctors', async () => {
+    const admin = await add(clinic.cookie, 'ADMIN').expect(201);
+    expect(admin.body).toMatchObject({ role: 'ADMIN', fullName: 'New ADMIN' });
+    expect(admin.body.passwordHash).toBeUndefined();
+    const adminCookie = await login(app, admin.body.email);
+
+    await add(adminCookie, 'DOCTOR').expect(201);
+    await add(adminCookie, 'ADMIN').expect(403);
+    await add(clinic.cookie, 'OWNER').expect(400);
+    await request(app.getHttpServer())
+      .delete(`/api/staff/${admin.body.id}`)
+      .set('Cookie', adminCookie)
+      .expect(403);
+  });
+
+  it('keeps doctors out of staff management', async () => {
+    const doctor = await add(clinic.cookie, 'DOCTOR').expect(201);
+    const doctorCookie = await login(app, doctor.body.email);
+    await request(app.getHttpServer()).get('/api/staff').set('Cookie', doctorCookie).expect(403);
+  });
+
+  it('lists and searches only the staff of the own clinic', async () => {
+    await add(other.cookie, 'DOCTOR').expect(201);
+    const res = await request(app.getHttpServer())
+      .get('/api/staff?role=DOCTOR&search=new doc')
+      .set('Cookie', clinic.cookie)
+      .expect(200);
+    expect(res.body.length).toBeGreaterThan(0);
+    for (const s of res.body) expect(s).toMatchObject({ role: 'DOCTOR', fullName: 'New DOCTOR' });
+    const all = await request(app.getHttpServer()).get('/api/staff').set('Cookie', other.cookie);
+    expect(all.body).toHaveLength(2);
+  });
+
+  it('answers 404 for staff of another clinic', async () => {
+    const doctor = await add(other.cookie, 'DOCTOR').expect(201);
+    await request(app.getHttpServer())
+      .patch(`/api/staff/${doctor.body.id}`)
+      .set('Cookie', clinic.cookie)
+      .send({ fullName: 'Hacked' })
+      .expect(404);
+  });
+
+  it('signs a doctor out when the owner sets a new password', async () => {
+    const doctor = await add(clinic.cookie, 'DOCTOR').expect(201);
+    const doctorCookie = await login(app, doctor.body.email);
+    await request(app.getHttpServer())
+      .patch(`/api/staff/${doctor.body.id}`)
+      .set('Cookie', clinic.cookie)
+      .send({ fullName: 'Renamed', password: 'new-password' })
+      .expect(200)
+      .expect((res) => expect(res.body.fullName).toBe('Renamed'));
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', doctorCookie).expect(401);
+    await login(app, doctor.body.email, 'new-password');
+  });
+
+  it('removes a doctor: signed out, hidden from the list, email free again', async () => {
+    const email = unique();
+    const doctor = await add(clinic.cookie, 'DOCTOR', email).expect(201);
+    const doctorCookie = await login(app, email);
+    await add(clinic.cookie, 'DOCTOR', email.toUpperCase()).expect(409);
+
+    await request(app.getHttpServer())
+      .delete(`/api/staff/${doctor.body.id}`)
+      .set('Cookie', clinic.cookie)
+      .expect(204);
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', doctorCookie).expect(401);
+    const list = await request(app.getHttpServer()).get('/api/staff').set('Cookie', clinic.cookie);
+    expect(list.body.map((s: { id: string }) => s.id)).not.toContain(doctor.body.id);
+    await add(clinic.cookie, 'DOCTOR', email).expect(201);
+  });
+});
