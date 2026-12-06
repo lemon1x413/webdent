@@ -1,4 +1,4 @@
-import type { CookieOptions } from 'express';
+import type { CookieOptions, Response } from 'express';
 import type { Role } from '../generated/prisma/client';
 
 export const SESSION_COOKIE = 'session';
@@ -18,3 +18,10 @@ export const sessionCookieOptions: CookieOptions = {
   sameSite: 'lax',
   path: '/',
 };
+
+export function setSession(res: Response, token: string) {
+  res.cookie(SESSION_COOKIE, token, {
+    ...sessionCookieOptions,
+    maxAge: SESSION_TTL_SECONDS * 1000,
+  });
+}

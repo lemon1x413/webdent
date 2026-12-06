@@ -1,7 +1,13 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { hashPassword, verifyPassword } from './password';
@@ -25,13 +31,23 @@ export class AuthService {
     const valid = await verifyPassword(user?.passwordHash ?? (await this.dummyHash), dto.password);
     if (!user || !valid) throw new UnauthorizedException('Invalid email or password');
 
-    const payload: SessionPayload = {
-      sub: user.id,
-      clinicId: user.clinicId,
-      role: user.role,
-      tv: user.tokenVersion,
-    };
-    return { token: await this.jwt.signAsync(payload), user: publicUser(user) };
+    return { token: await this.sign(user), user: publicUser(user) };
+  }
+
+  /** Signs out every other session of the user and returns a new token for this one. */
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!(await verifyPassword(user.passwordHash, dto.currentPassword))) {
+      throw new ForbiddenException('Current password is incorrect');
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash: await hashPassword(dto.newPassword),
+        tokenVersion: { increment: 1 },
+      },
+    });
+    return this.sign(updated);
   }
 
   async me(userId: string) {
@@ -63,6 +79,16 @@ export class AuthService {
       }
       throw e;
     }
+  }
+
+  private sign(user: User) {
+    const payload: SessionPayload = {
+      sub: user.id,
+      clinicId: user.clinicId,
+      role: user.role,
+      tv: user.tokenVersion,
+    };
+    return this.jwt.signAsync(payload);
   }
 }
 
