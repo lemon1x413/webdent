@@ -67,10 +67,35 @@ describe('global JWT and role guards', () => {
 
   it('lets only the listed roles through @Roles', async () => {
     const http = app.getHttpServer();
+    const owner = await prisma.user.findUniqueOrThrow({ where: { email } });
+    const doctor = await prisma.user.create({
+      data: {
+        clinicId: owner.clinicId,
+        role: 'DOCTOR',
+        email: `doctor-${email}`,
+        passwordHash: 'unused',
+        fullName: 'Doctor',
+      },
+    });
     await request(http).get('/api/test-owner-only').set('Cookie', ownerCookie).expect(200);
     await request(http)
       .get('/api/test-owner-only')
-      .set('Cookie', sessionCookie({ sub: 'x', clinicId: 'x', role: 'DOCTOR', tv: 0 }))
+      .set(
+        'Cookie',
+        sessionCookie({ sub: doctor.id, clinicId: doctor.clinicId, role: 'DOCTOR', tv: 0 }),
+      )
       .expect(403);
+  });
+
+  it('revokes old tokens when tokenVersion grows', async () => {
+    await prisma.user.update({ where: { email }, data: { tokenVersion: { increment: 1 } } });
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', ownerCookie).expect(401);
+    await prisma.user.update({ where: { email }, data: { tokenVersion: { decrement: 1 } } });
+  });
+
+  it('rejects the token of a removed user', async () => {
+    await prisma.user.update({ where: { email }, data: { deletedAt: new Date() } });
+    await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', ownerCookie).expect(401);
+    await prisma.user.update({ where: { email }, data: { deletedAt: null } });
   });
 });
