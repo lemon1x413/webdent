@@ -10,11 +10,9 @@ describe('PrismaService.forClinic', () => {
   beforeAll(async () => {
     clinicA = (await prisma.clinic.create({ data: { name: 'Clinic A' } })).id;
     clinicB = (await prisma.clinic.create({ data: { name: 'Clinic B' } })).id;
-    const patient = await prisma
-      .forClinic(clinicA)
-      .patient.create({
-        data: { fullName: 'Patient A', phone: '+380000000001', clinicId: clinicA },
-      });
+    const patient = await prisma.forClinic(clinicA).patient.create({
+      data: { fullName: 'Patient A', phone: '+380000000001', clinicId: clinicA },
+    });
     patientA = patient.id;
   });
 
