@@ -1,12 +1,41 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { hashPassword } from './password';
+import { hashPassword, verifyPassword } from './password';
+import { SessionPayload } from './session';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  // Checked when the email is unknown, so the response time does not reveal which emails exist.
+  private readonly dummyHash = hashPassword('dummy-password');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+  ) {}
+
+  /** Returns a signed session token and the public part of the user. */
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findFirst({
+      where: { email: dto.email.toLowerCase(), deletedAt: null },
+    });
+    const valid = await verifyPassword(user?.passwordHash ?? (await this.dummyHash), dto.password);
+    if (!user || !valid) throw new UnauthorizedException('Invalid email or password');
+
+    const payload: SessionPayload = {
+      sub: user.id,
+      clinicId: user.clinicId,
+      role: user.role,
+      tv: user.tokenVersion,
+    };
+    return {
+      token: await this.jwt.signAsync(payload),
+      user: { id: user.id, clinicId: user.clinicId, role: user.role, fullName: user.fullName },
+    };
+  }
 
   async register(dto: RegisterDto) {
     const passwordHash = await hashPassword(dto.password);
