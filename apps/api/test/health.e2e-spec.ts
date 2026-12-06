@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { setupApp } from '../src/setup';
 
 describe('GET /api/health', () => {
   let app: INestApplication;
@@ -9,7 +10,7 @@ describe('GET /api/health', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api');
+    setupApp(app);
     await app.init();
   });
 
