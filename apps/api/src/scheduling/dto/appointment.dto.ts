@@ -45,3 +45,24 @@ export class CreateAppointmentDto extends SlotsQuery {
   @MaxLength(1000)
   note?: string;
 }
+
+export class CreateBreakDto {
+  @IsUUID()
+  doctorId: string;
+
+  @Matches(DATE_PATTERN)
+  @IsISO8601({ strict: true })
+  date: string;
+
+  @Matches(TIME_PATTERN)
+  start: string;
+
+  @Matches(TIME_PATTERN)
+  end: string;
+
+  /** For example "Обід". */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+}

@@ -140,6 +140,28 @@ describe('booking: /api/appointments/slots and POST /api/appointments', () => {
     await slots({ typeId: ids.hidden }).expect(404);
   });
 
+  it('blocks time with a break, which then leaves the free slots', async () => {
+    const addBreak = (body: object, cookie = adminCookie) =>
+      http()
+        .post('/api/appointments/breaks')
+        .set('Cookie', cookie)
+        .send({ doctorId: ids.doctor, date: monday, note: ' Обід ', ...body });
+    const res = await addBreak({ start: '09:00', end: '09:30' }).expect(201);
+    expect(res.body).toMatchObject({ kind: 'BREAK', patientId: null, note: 'Обід' });
+    expect((await slots().expect(200)).body.slots).toEqual(['10:00']);
+
+    await addBreak({ start: '09:45', end: '10:15' }).expect(409);
+    for (const body of [
+      { start: '10:00', end: '10:00' },
+      { start: '10:05', end: '10:30' },
+      { start: '10:00', end: '10:30', date: addDays(monday, -7 * 52) },
+    ]) {
+      await addBreak(body).expect(400);
+    }
+    await addBreak({ start: '10:00', end: '10:30', doctorId: ids.admin }).expect(404);
+    await addBreak({ start: '10:00', end: '10:30' }, doctorCookie).expect(403);
+  });
+
   it('leaves booking to the owner and administrators', async () => {
     await book({}, doctorCookie).expect(403);
   });

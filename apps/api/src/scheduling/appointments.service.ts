@@ -8,7 +8,12 @@ import type { SessionPayload } from '../auth/session';
 import { addDays, clinicTime, toMinutes, toTime, weekdayOf } from '../common/clinic-time';
 import { Prisma } from '../generated/prisma/client';
 import { ClinicDb, PrismaService } from '../prisma/prisma.service';
-import { CreateAppointmentDto, ScheduleQuery, SlotsQuery } from './dto/appointment.dto';
+import {
+  CreateAppointmentDto,
+  CreateBreakDto,
+  ScheduleQuery,
+  SlotsQuery,
+} from './dto/appointment.dto';
 
 const SLOT_MINUTES = 15;
 
@@ -89,6 +94,34 @@ export class AppointmentsService {
         message: 'The doctor is already busy at this time',
         slots: await freeSlots(db, dto.doctorId, dto.date, type.durationMinutes),
       });
+    }
+  }
+
+  /** A break blocks the doctor's time without a patient; the same EXCLUDE keeps it from overlapping. */
+  async addBreak(clinicId: string, dto: CreateBreakDto) {
+    const db = this.prisma.forClinic(clinicId);
+    await findDoctor(db, dto.doctorId);
+    const start = toMinutes(dto.start);
+    const end = toMinutes(dto.end);
+    if (start % SLOT_MINUTES || end % SLOT_MINUTES || start >= end) {
+      throw new BadRequestException('A break follows the 15-minute grid and ends after it starts');
+    }
+    const startsAt = clinicTime(dto.date, start);
+    if (startsAt <= new Date()) throw new BadRequestException('The start is in the past');
+    try {
+      return await db.appointment.create({
+        data: {
+          clinicId,
+          kind: 'BREAK',
+          doctorId: dto.doctorId,
+          startsAt,
+          endsAt: clinicTime(dto.date, end),
+          note: dto.note?.trim() || null,
+        },
+      });
+    } catch (e) {
+      if (isOverlap(e)) throw new ConflictException('The doctor has appointments at this time');
+      throw e;
     }
   }
 }

@@ -2,7 +2,12 @@ import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { CurrentUser, Roles } from '../auth/decorators';
 import type { SessionPayload } from '../auth/session';
 import { AppointmentsService } from './appointments.service';
-import { CreateAppointmentDto, ScheduleQuery, SlotsQuery } from './dto/appointment.dto';
+import {
+  CreateAppointmentDto,
+  CreateBreakDto,
+  ScheduleQuery,
+  SlotsQuery,
+} from './dto/appointment.dto';
 
 @Controller('appointments')
 export class AppointmentsController {
@@ -23,5 +28,11 @@ export class AppointmentsController {
   @Post()
   book(@CurrentUser() session: SessionPayload, @Body() dto: CreateAppointmentDto) {
     return this.appointments.book(session.clinicId, dto);
+  }
+
+  @Roles(['OWNER', 'ADMIN'])
+  @Post('breaks')
+  addBreak(@CurrentUser() session: SessionPayload, @Body() dto: CreateBreakDto) {
+    return this.appointments.addBreak(session.clinicId, dto);
   }
 }
