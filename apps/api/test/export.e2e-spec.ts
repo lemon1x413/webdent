@@ -63,6 +63,8 @@ describe('GET /api/clinic/export', () => {
     expect(data.patients.map((p: { fullName: string }) => p.fullName)).toEqual(['Patient']);
     expect(data.visits[0].services[0]).toMatchObject({ name: 'Filling', price: '1800' });
     expect(data.payments).toHaveLength(1);
+    expect(data.appointmentTypes).toHaveLength(1);
+    expect(data.doctorSchedules).toHaveLength(1);
     expect(data.staff[0].email).toBe(clinic.email);
     expect(JSON.stringify(data)).not.toMatch(/passwordHash|argon2/);
     expect(zip.readFile(`images/${imageId}.png`)).toEqual(PNG);

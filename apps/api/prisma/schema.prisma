@@ -28,6 +28,12 @@ enum TokenPurpose {
   CANCEL_DELETION
 }
 
+/// A break blocks the doctor's time like a visit, so the same overlap constraint protects it.
+enum AppointmentKind {
+  VISIT
+  BREAK
+}
+
 enum AppointmentStatus {
   SCHEDULED
   COMPLETED
@@ -59,6 +65,9 @@ model Clinic {
   services     Service[]
   images       Image[]
   payments     Payment[]
+
+  doctorSchedules  DoctorSchedule[]
+  appointmentTypes AppointmentType[]
 }
 
 model User {
@@ -75,11 +84,12 @@ model User {
   deletedAt    DateTime? @db.Timestamptz
   createdAt    DateTime  @default(now()) @db.Timestamptz
 
-  clinic           Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic           Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   tokens           OneTimeToken[]
   appointments     Appointment[]
   uploadedImages   Image[]
   receivedPayments Payment[]
+  schedule         DoctorSchedule[]
 
   @@index([clinicId])
 }
@@ -116,24 +126,61 @@ model Patient {
 }
 
 /// Overlaps for one doctor are rejected by an EXCLUDE constraint added in SQL (see the init migration).
+/// A VISIT has a patient and a type; a BREAK has neither (CHECK in the migration).
 model Appointment {
   id           String            @id @default(uuid()) @db.Uuid
   clinicId     String            @db.Uuid
-  patientId    String            @db.Uuid
+  kind         AppointmentKind   @default(VISIT)
+  patientId    String?           @db.Uuid
+  typeId       String?           @db.Uuid
   doctorId     String            @db.Uuid
   startsAt     DateTime          @db.Timestamptz
   endsAt       DateTime          @db.Timestamptz
   status       AppointmentStatus @default(SCHEDULED)
+  note         String?
   cancelReason String?
   createdAt    DateTime          @default(now()) @db.Timestamptz
 
-  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: NoAction)
-  doctor  User    @relation(fields: [doctorId], references: [id], onDelete: NoAction)
+  clinic  Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient?         @relation(fields: [patientId], references: [id], onDelete: NoAction)
+  type    AppointmentType? @relation(fields: [typeId], references: [id], onDelete: NoAction)
+  doctor  User             @relation(fields: [doctorId], references: [id], onDelete: NoAction)
   visit   Visit?
 
   @@index([clinicId, startsAt])
   @@index([doctorId, startsAt])
+}
+
+/// Weekly working hours: one interval per weekday, in clinic time (Europe/Kyiv).
+model DoctorSchedule {
+  id          String @id @default(uuid()) @db.Uuid
+  clinicId    String @db.Uuid
+  doctorId    String @db.Uuid
+  /// 1 = Monday ... 7 = Sunday (ISO 8601).
+  weekday     Int
+  /// Minutes from midnight: 540 = 09:00.
+  startMinute Int
+  endMinute   Int
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctor User   @relation(fields: [doctorId], references: [id], onDelete: NoAction)
+
+  @@unique([doctorId, weekday])
+}
+
+/// The clinic's list of appointment kinds (UC-06), e.g. "Consultation, 30 min". Hidden, never
+/// deleted, so past appointments keep their type.
+model AppointmentType {
+  id              String  @id @default(uuid()) @db.Uuid
+  clinicId        String  @db.Uuid
+  name            String
+  durationMinutes Int
+  hidden          Boolean @default(false)
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([clinicId])
 }
 
 model Visit {

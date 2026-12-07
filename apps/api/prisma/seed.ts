@@ -54,17 +54,51 @@ async function main() {
     ],
   });
 
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(10, 0, 0, 0);
-  await db.appointment.createMany({
-    data: patients.map((p, i) => ({
+  const [consultation, treatment] = await db.appointmentType.createManyAndReturn({
+    data: [
+      { clinicId, name: 'Консультація', durationMinutes: 30 },
+      { clinicId, name: 'Лікування', durationMinutes: 60 },
+      { clinicId, name: 'Професійна чистка', durationMinutes: 45 },
+    ],
+  });
+  // Monday to Friday, 09:00-18:00.
+  await db.doctorSchedule.createMany({
+    data: [1, 2, 3, 4, 5].map((weekday) => ({
       clinicId,
-      patientId: p.id,
       doctorId: doctor.id,
-      startsAt: new Date(tomorrow.getTime() + i * 60 * 60_000),
-      endsAt: new Date(tomorrow.getTime() + (i * 60 + 45) * 60_000),
+      weekday,
+      startMinute: 9 * 60,
+      endMinute: 18 * 60,
     })),
+  });
+
+  // Tomorrow in the server's time zone: three visits from 10:00 and a lunch break at 13:00.
+  const at = (hour: number, minute = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(hour, minute, 0, 0);
+    return d;
+  };
+  const types = [consultation, treatment, consultation];
+  await db.appointment.createMany({
+    data: [
+      ...patients.map((p, i) => ({
+        clinicId,
+        patientId: p.id,
+        typeId: types[i].id,
+        doctorId: doctor.id,
+        startsAt: at(10 + i),
+        endsAt: at(10 + i, types[i].durationMinutes),
+      })),
+      {
+        clinicId,
+        kind: 'BREAK' as const,
+        doctorId: doctor.id,
+        startsAt: at(13),
+        endsAt: at(14),
+        note: 'Обід',
+      },
+    ],
   });
 
   await prisma.$disconnect();

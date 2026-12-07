@@ -80,10 +80,17 @@ export async function seedClinicData(app: INestApplication, clinicId: string) {
     data: { clinicId, fullName: 'Patient', phone: '+380501112233' },
   });
   const service = await db.service.create({ data: { clinicId, name: 'Filling', price: 1800 } });
+  const type = await db.appointmentType.create({
+    data: { clinicId, name: 'Treatment', durationMinutes: 45 },
+  });
+  await db.doctorSchedule.create({
+    data: { clinicId, doctorId: owner.id, weekday: 1, startMinute: 540, endMinute: 1080 },
+  });
   const appointment = await db.appointment.create({
     data: {
       clinicId,
       patientId: patient.id,
+      typeId: type.id,
       doctorId: owner.id,
       startsAt: new Date('2026-12-10T10:00Z'),
       endsAt: new Date('2026-12-10T10:45Z'),

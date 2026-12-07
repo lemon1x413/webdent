@@ -38,25 +38,39 @@ export class ClinicService {
   /** FR-7: streams a ZIP with clinic.json and every image, so the clinic can take its data away. */
   async export(clinicId: string, out: Writable) {
     const db = this.prisma.forClinic(clinicId);
-    const [clinic, staff, patients, appointments, visits, services, payments, images] =
-      await Promise.all([
-        this.prisma.clinic.findUniqueOrThrow({
-          where: { id: clinicId },
-          select: { id: true, name: true, createdAt: true },
-        }),
-        db.user.findMany({ omit: { passwordHash: true, tokenVersion: true } }),
-        db.patient.findMany(),
-        db.appointment.findMany(),
-        db.visit.findMany({ include: { services: true } }),
-        db.service.findMany(),
-        db.payment.findMany(),
-        db.image.findMany(),
-      ]);
+    const [
+      clinic,
+      staff,
+      doctorSchedules,
+      patients,
+      appointmentTypes,
+      appointments,
+      visits,
+      services,
+      payments,
+      images,
+    ] = await Promise.all([
+      this.prisma.clinic.findUniqueOrThrow({
+        where: { id: clinicId },
+        select: { id: true, name: true, createdAt: true },
+      }),
+      db.user.findMany({ omit: { passwordHash: true, tokenVersion: true } }),
+      db.doctorSchedule.findMany(),
+      db.patient.findMany(),
+      db.appointmentType.findMany(),
+      db.appointment.findMany(),
+      db.visit.findMany({ include: { services: true } }),
+      db.service.findMany(),
+      db.payment.findMany(),
+      db.image.findMany(),
+    ]);
     const data = {
       exportedAt: new Date(),
       clinic,
       staff,
+      doctorSchedules,
       patients,
+      appointmentTypes,
       appointments,
       visits,
       services,

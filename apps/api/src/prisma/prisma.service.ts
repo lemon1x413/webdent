@@ -7,6 +7,8 @@ const CLINIC_MODELS = new Set<Prisma.ModelName>([
   'User',
   'Patient',
   'Appointment',
+  'AppointmentType',
+  'DoctorSchedule',
   'Visit',
   'Service',
   'Image',
