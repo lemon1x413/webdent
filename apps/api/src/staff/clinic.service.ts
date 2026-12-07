@@ -5,8 +5,10 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { ZipArchive } from 'archiver';
 import { existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import type { Writable } from 'node:stream';
 import { hashToken, newToken } from '../auth/one-time-token';
 import { verifyPassword } from '../auth/password';
@@ -14,7 +16,7 @@ import type { SessionPayload } from '../auth/session';
 import { requiredEnv } from '../env';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { imagePath } from '../uploads';
+import { clinicUploadsDir, imagePath } from '../uploads';
 import { CancelDeletionDto } from './dto/cancel-deletion.dto';
 import { DeleteClinicDto } from './dto/delete-clinic.dto';
 
@@ -155,5 +157,29 @@ export class ClinicService {
         data: { status: 'ACTIVE', deleteAfter: null },
       });
     });
+  }
+
+  /**
+   * FR-7: removes clinics whose 30 days have passed. One DELETE cascades to every row of the
+   * clinic, then its image folder goes. Rows go first: a failed file removal leaves only orphan
+   * files, never records pointing to missing images.
+   * shortcut: runs in every API process, fine for one instance; add a lock when scaling out.
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  async purgeExpired() {
+    const expired = await this.prisma.clinic.findMany({
+      where: { status: 'PENDING_DELETION', deleteAfter: { lte: new Date() } },
+      select: { id: true },
+    });
+    for (const { id } of expired) {
+      try {
+        await this.prisma.clinic.delete({ where: { id, status: 'PENDING_DELETION' } });
+        await rm(clinicUploadsDir(id), { recursive: true, force: true });
+        this.logger.log(`Clinic ${id} deleted for good`);
+      } catch (e) {
+        // One failure must not stop the others; the next run retries what is left.
+        this.logger.error(`Purging clinic ${id} failed`, e);
+      }
+    }
   }
 }
