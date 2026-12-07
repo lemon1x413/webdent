@@ -7,6 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { PHONE_PATTERN } from '../../common/phone';
 
 export class CreateStaffDto {
@@ -33,28 +34,7 @@ export class CreateStaffDto {
 }
 
 /** Role is fixed after creation: an administrator cannot turn a doctor into an administrator. */
-export class UpdateStaffDto {
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
-  fullName?: string;
-
-  @IsOptional()
-  @Matches(PHONE_PATTERN)
-  phone?: string;
-
-  @IsOptional()
-  @IsEmail()
-  @MaxLength(254)
-  email?: string;
-
-  @IsOptional()
-  @IsString()
-  @MinLength(8)
-  @MaxLength(128)
-  password?: string;
-}
+export class UpdateStaffDto extends PartialType(OmitType(CreateStaffDto, ['role'])) {}
 
 export class ListStaffQuery {
   @IsOptional()

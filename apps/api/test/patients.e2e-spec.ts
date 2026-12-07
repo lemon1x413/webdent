@@ -54,8 +54,11 @@ describe('/api/patients', () => {
 
   it('refuses a second card with the same phone and points to the existing one', async () => {
     const first = await create({ fullName: 'Дмитро Мельник', phone: '+380672223344' }).expect(201);
-    const res = await create({ fullName: 'Інший', phone: '+38 067 222 33 44' }).expect(409);
-    expect(res.body.patientId).toBe(first.body.id);
+    for (const phone of ['+38 067 222 33 44', '067 222 33 44', '380672223344']) {
+      const res = await create({ fullName: 'Інший', phone }).expect(409);
+      expect(res.body.patientId).toBe(first.body.id);
+    }
+    await create({ fullName: 'Без цифр', phone: '(((((((((((' }).expect(400);
   });
 
   it('finds patients by part of the name in any case or by part of the phone', async () => {
@@ -77,7 +80,11 @@ describe('/api/patients', () => {
       .expect((res) =>
         expect(res.body).toMatchObject({ fullName: 'Олег Коваль', phone: '+380504445566' }),
       );
-    await edit({ phone: '+380501112233' }).expect(409);
+    await edit({ phone: '050 111 22 33' }).expect(409);
+    await edit({ email: 'oleg@example.com', birthDate: '1985-03-01' }).expect(200);
+    await edit({ email: null, birthDate: null })
+      .expect(200)
+      .expect((res) => expect(res.body).toMatchObject({ email: null, birthDate: null }));
     await edit({ birthDate: '1990-02-30' }).expect(400);
   });
 

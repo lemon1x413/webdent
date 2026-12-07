@@ -13,13 +13,14 @@ export class PatientsService {
 
   search(clinicId: string, { search }: SearchPatientsQuery) {
     const text = search?.trim();
-    const digits = text ? normalizePhone(text) : '';
+    // Part of a number ("050 111") is matched by its digits, wherever they sit in "+380501112233".
+    const digits = text && /^[\d\s()+-]+$/.test(text) ? text.replace(/\D/g, '') : '';
     return this.prisma.forClinic(clinicId).patient.findMany({
       where: text
         ? {
             OR: [
               { fullName: { contains: text, mode: 'insensitive' } },
-              ...(/^\+?\d+$/.test(digits) ? [{ phone: { contains: digits } }] : []),
+              ...(digits ? [{ phone: { contains: digits } }] : []),
             ],
           }
         : undefined,
@@ -62,8 +63,9 @@ export class PatientsService {
     return {
       fullName: dto.fullName?.trim(),
       phone: dto.phone ? normalizePhone(dto.phone) : undefined,
-      email: dto.email?.toLowerCase(),
-      birthDate: dto.birthDate ? new Date(dto.birthDate) : undefined,
+      email: dto.email === null ? null : dto.email?.toLowerCase(),
+      birthDate:
+        dto.birthDate === null ? null : dto.birthDate ? new Date(dto.birthDate) : undefined,
       notes: dto.notes,
     };
   }

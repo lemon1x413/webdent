@@ -7,6 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { PartialType } from '@nestjs/mapped-types';
 import { PHONE_PATTERN } from '../../common/phone';
 
 export class CreatePatientDto {
@@ -21,46 +22,22 @@ export class CreatePatientDto {
   @IsOptional()
   @IsEmail()
   @MaxLength(254)
-  email?: string;
+  email?: string | null;
 
   /** YYYY-MM-DD */
   @IsOptional()
   @IsDateString({ strict: true })
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  birthDate?: string;
+  birthDate?: string | null;
 
   @IsOptional()
   @IsString()
   @MaxLength(2000)
-  notes?: string;
+  notes?: string | null;
 }
 
-export class UpdatePatientDto {
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
-  fullName?: string;
-
-  @IsOptional()
-  @Matches(PHONE_PATTERN)
-  phone?: string;
-
-  @IsOptional()
-  @IsEmail()
-  @MaxLength(254)
-  email?: string;
-
-  @IsOptional()
-  @IsDateString({ strict: true })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  birthDate?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
-  notes?: string;
-}
+/** Every field is optional; null clears email, birth date or notes entered by mistake. */
+export class UpdatePatientDto extends PartialType(CreatePatientDto) {}
 
 export class SearchPatientsQuery {
   /** Part of the full name or of the phone number. */
