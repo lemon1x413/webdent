@@ -1,9 +1,16 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { hashPassword } from '../auth/password';
 import type { SessionPayload } from '../auth/session';
 import { Role, User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { uniqueEmail } from '../common/unique-email';
+import { toMinutes, toTime } from '../common/clinic-time';
+import { SetScheduleDto } from './dto/schedule.dto';
 import { CreateStaffDto, ListStaffQuery, UpdateStaffDto } from './dto/staff.dto';
 
 /** FR-5: the owner manages administrators and doctors, an administrator manages doctors. */
@@ -76,6 +83,59 @@ export class StaffService {
         tokenVersion: { increment: 1 },
       },
     });
+  }
+
+  /** A doctor sees the own hours; the owner and administrators see every doctor's. */
+  async getSchedule(session: SessionPayload, doctorId: string) {
+    if (session.role === 'DOCTOR' && session.sub !== doctorId) throw new ForbiddenException();
+    await this.findDoctor(session.clinicId, doctorId);
+    const days = await this.prisma.forClinic(session.clinicId).doctorSchedule.findMany({
+      where: { doctorId },
+      orderBy: { weekday: 'asc' },
+    });
+    return days.map((d) => ({
+      weekday: d.weekday,
+      start: toTime(d.startMinute),
+      end: toTime(d.endMinute),
+    }));
+  }
+
+  /** Replaces the whole week (PUT): sending the same week twice gives the same result. */
+  async setSchedule(session: SessionPayload, doctorId: string, dto: SetScheduleDto) {
+    await this.findManaged(session, doctorId);
+    await this.findDoctor(session.clinicId, doctorId);
+    const days = dto.days.map((d) => ({
+      weekday: d.weekday,
+      startMinute: toMinutes(d.start),
+      endMinute: toMinutes(d.end),
+    }));
+    if (new Set(days.map((d) => d.weekday)).size !== days.length) {
+      throw new BadRequestException('Each weekday can appear only once');
+    }
+    for (const d of days) {
+      if (d.startMinute >= d.endMinute)
+        throw new BadRequestException('A day must end after it starts');
+      if (d.startMinute % 15 || d.endMinute % 15) {
+        throw new BadRequestException('Working hours follow the 15-minute grid');
+      }
+    }
+    const db = this.prisma.forClinic(session.clinicId);
+    await this.prisma.$transaction([
+      db.doctorSchedule.deleteMany({ where: { doctorId } }),
+      db.doctorSchedule.createMany({
+        data: days.map((d) => ({ ...d, clinicId: session.clinicId, doctorId })),
+      }),
+    ]);
+    return this.getSchedule(session, doctorId);
+  }
+
+  private async findDoctor(clinicId: string, id: string) {
+    const doctor = await this.prisma
+      .forClinic(clinicId)
+      .user.findFirst({ where: { id, deletedAt: null } });
+    if (!doctor) throw new NotFoundException();
+    if (doctor.role !== 'DOCTOR') throw new BadRequestException('Only doctors have working hours');
+    return doctor;
   }
 
   private async findManaged(session: SessionPayload, id: string) {

@@ -42,10 +42,17 @@ describe('isolation between clinics', () => {
     ['PATCH', () => `/api/patients/${rowsOfA.patient}`],
     ['PATCH', () => `/api/staff/${rowsOfA.doctor}`],
     ['DELETE', () => `/api/staff/${rowsOfA.doctor}`],
+    ['GET', () => `/api/staff/${rowsOfA.doctor}/schedule`],
+    ['PUT', () => `/api/staff/${rowsOfA.doctor}/schedule`],
   ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
     const http = request(app.getHttpServer());
-    const send = { GET: http.get, PATCH: http.patch, DELETE: http.delete }[method]!.bind(http);
-    await send(url()).set('Cookie', b.cookie).send({ fullName: 'Changed by B' }).expect(404);
+    const send = { GET: http.get, PUT: http.put, PATCH: http.patch, DELETE: http.delete }[
+      method
+    ]!.bind(http);
+    await send(url())
+      .set('Cookie', b.cookie)
+      .send({ fullName: 'Changed by B', days: [] })
+      .expect(404);
   });
 
   it('keeps clinic A rows unchanged after those requests', async () => {

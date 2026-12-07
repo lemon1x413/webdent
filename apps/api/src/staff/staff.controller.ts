@@ -8,10 +8,12 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { CurrentUser, Roles } from '../auth/decorators';
 import type { SessionPayload } from '../auth/session';
+import { SetScheduleDto } from './dto/schedule.dto';
 import { CreateStaffDto, ListStaffQuery, UpdateStaffDto } from './dto/staff.dto';
 import { StaffService } from './staff.service';
 
@@ -43,5 +45,20 @@ export class StaffController {
   @HttpCode(204)
   remove(@CurrentUser() session: SessionPayload, @Param('id', ParseUUIDPipe) id: string) {
     return this.staff.remove(session, id);
+  }
+
+  @Roles(['OWNER', 'ADMIN', 'DOCTOR'])
+  @Get(':id/schedule')
+  getSchedule(@CurrentUser() session: SessionPayload, @Param('id', ParseUUIDPipe) id: string) {
+    return this.staff.getSchedule(session, id);
+  }
+
+  @Put(':id/schedule')
+  setSchedule(
+    @CurrentUser() session: SessionPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetScheduleDto,
+  ) {
+    return this.staff.setSchedule(session, id, dto);
   }
 }
