@@ -1,5 +1,6 @@
 import '../src/common/env';
 import { hashPassword } from '../src/auth/password';
+import { addDays, CLINIC_TIME_ZONE, clinicTime, weekdayOf } from '../src/common/clinic-time';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 // Demo data for local development only. Every staff account uses this password.
@@ -72,13 +73,13 @@ async function main() {
     })),
   });
 
-  // Tomorrow in the server's time zone: three visits from 10:00 and a lunch break at 13:00.
-  const at = (hour: number, minute = 0) => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(hour, minute, 0, 0);
-    return d;
-  };
+  // The next working day in Kyiv: three visits from 10:00 and a lunch break at 13:00.
+  const todayInKyiv = new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TIME_ZONE }).format(
+    new Date(),
+  );
+  let day = addDays(todayInKyiv, 1);
+  while (weekdayOf(day) > 5) day = addDays(day, 1);
+  const at = (hour: number, minute = 0) => clinicTime(day, hour * 60 + minute);
   const types = [consultation, treatment, consultation];
   await db.appointment.createMany({
     data: [

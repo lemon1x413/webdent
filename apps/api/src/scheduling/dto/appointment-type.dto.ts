@@ -7,12 +7,12 @@ import {
   Max,
   MaxLength,
   Min,
-  MinLength,
+  Matches,
 } from 'class-validator';
 
 export class CreateAppointmentTypeDto {
   @IsString()
-  @MinLength(1)
+  @Matches(/\S/, { message: 'name must not be blank' })
   @MaxLength(100)
   name: string;
 

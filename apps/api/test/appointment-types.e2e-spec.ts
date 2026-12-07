@@ -54,6 +54,7 @@ describe('/api/appointment-types', () => {
       await post({ name: 'Bad', durationMinutes }).expect(400);
     }
     await post({ name: '', durationMinutes: 30 }).expect(400);
+    await post({ name: '   ', durationMinutes: 30 }).expect(400);
   });
 
   it('keeps the list for the owner only', async () => {

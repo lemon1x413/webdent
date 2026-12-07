@@ -1,3 +1,6 @@
+/** Step of the booking grid: working hours, type durations and slot starts are multiples of it. */
+export const SLOT_MINUTES = 15;
+
 /** "HH:MM" from 00:00 to 24:00. */
 export const TIME_PATTERN = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
 

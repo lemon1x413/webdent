@@ -59,7 +59,7 @@ describe('/api/staff/:id/schedule', () => {
     await get(doctors[0].id).expect(200, week);
   });
 
-  it('has working hours for doctors only', () => put(adminId, week).expect(400));
+  it('has working hours for doctors only', () => put(adminId, week).expect(404));
 
   it('lets a doctor read only the own hours and change none', async () => {
     await get(doctors[0].id, doctors[0].cookie).expect(200, week);

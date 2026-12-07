@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { SLOT_MINUTES } from '../common/clinic-time';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAppointmentTypeDto, UpdateAppointmentTypeDto } from './dto/appointment-type.dto';
 
@@ -31,7 +32,7 @@ export class AppointmentTypesService {
 }
 
 function checkGrid(minutes: number | undefined) {
-  if (minutes !== undefined && minutes % 15) {
+  if (minutes !== undefined && minutes % SLOT_MINUTES) {
     throw new BadRequestException('Duration follows the 15-minute grid');
   }
 }

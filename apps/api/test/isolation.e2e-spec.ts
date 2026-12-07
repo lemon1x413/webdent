@@ -100,6 +100,48 @@ describe('isolation between clinics', () => {
     expect(res.body.appointments).toEqual([]);
   });
 
+  it("does not let clinic B book, block or look up slots with clinic A's rows", async () => {
+    const http = request(app.getHttpServer());
+    const prisma = app.get(PrismaService);
+    const doctorOfB = await http
+      .post('/api/staff')
+      .set('Cookie', b.cookie)
+      .send({ role: 'DOCTOR', fullName: 'Doctor B', email: `doc-${b.email}`, password: PASSWORD })
+      .expect(201);
+    const own = {
+      doctorId: doctorOfB.body.id as string,
+      typeId: (await prisma.forClinic(b.clinicId).appointmentType.findFirstOrThrow()).id,
+      patientId: (await prisma.forClinic(b.clinicId).patient.findFirstOrThrow()).id,
+      date: '2030-01-07',
+      start: '09:00',
+    };
+    // Each time one id of the request belongs to clinic A.
+    for (const foreign of [
+      { doctorId: rowsOfA.doctor },
+      { typeId: rowsOfA.type },
+      { patientId: rowsOfA.patient },
+    ]) {
+      await http
+        .post('/api/appointments')
+        .set('Cookie', b.cookie)
+        .send({ ...own, ...foreign })
+        .expect(404);
+    }
+    await http
+      .post('/api/appointments/breaks')
+      .set('Cookie', b.cookie)
+      .send({ ...own, doctorId: rowsOfA.doctor, end: '10:00' })
+      .expect(404);
+    for (const foreign of [{ doctorId: rowsOfA.doctor }, { typeId: rowsOfA.type }]) {
+      await http
+        .get('/api/appointments/slots')
+        .query({ doctorId: own.doctorId, typeId: own.typeId, date: own.date, ...foreign })
+        .set('Cookie', b.cookie)
+        .expect(404);
+    }
+    expect(await prisma.appointment.count({ where: { clinicId: b.clinicId } })).toBe(1); // the seeded one
+  });
+
   it('ignores a clinicId sent in the body', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/patients')

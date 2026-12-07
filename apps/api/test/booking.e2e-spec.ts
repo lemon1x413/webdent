@@ -177,7 +177,12 @@ describe('booking: /api/appointments/slots and POST /api/appointments', () => {
     });
     expect((await slots().expect(200)).body.slots).toEqual(['09:30']);
 
-    expect((await move({ start: '10:30' }).expect(409)).body.slots).toEqual(['09:30']);
+    // The visit's own time counts as free: keeping it is a choice too.
+    expect((await move({ start: '10:30' }).expect(409)).body.slots).toEqual([
+      '09:30',
+      '09:45',
+      '10:00',
+    ]);
     await move({ start: '09:40' }).expect(400);
     await move({ start: '09:30', doctorId: ids.admin }).expect(404);
     await move({ start: '09:30' }, crypto.randomUUID()).expect(404);

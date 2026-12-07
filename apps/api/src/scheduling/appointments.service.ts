@@ -5,7 +5,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
-import { addDays, clinicTime, toMinutes, toTime, weekdayOf } from '../common/clinic-time';
+import {
+  addDays,
+  clinicTime,
+  SLOT_MINUTES,
+  toMinutes,
+  toTime,
+  weekdayOf,
+} from '../common/clinic-time';
+import { findDoctor } from '../common/find-doctor';
 import { Prisma } from '../generated/prisma/client';
 import { ClinicDb, PrismaService } from '../prisma/prisma.service';
 import {
@@ -16,8 +24,6 @@ import {
   ScheduleQuery,
   SlotsQuery,
 } from './dto/appointment.dto';
-
-const SLOT_MINUTES = 15;
 
 const withPeople = {
   patient: { select: { id: true, fullName: true, phone: true } },
@@ -51,7 +57,8 @@ export class AppointmentsService {
     const db = this.prisma.forClinic(clinicId);
     await findDoctor(db, query.doctorId);
     const type = await findType(db, query.typeId);
-    return { slots: await freeSlots(db, query.doctorId, query.date, type.durationMinutes) };
+    const { doctorId, date } = query;
+    return { slots: await freeSlots(db, { doctorId, date, duration: type.durationMinutes }) };
   }
 
   /**
@@ -67,7 +74,8 @@ export class AppointmentsService {
     }
     const time = await slotTime(db, dto.doctorId, dto.date, dto.start, type.durationMinutes);
     // No `include` here: with it a failed insert makes adapter-pg overlap queries (pg@9 rejects that).
-    return withFreshSlots(db, dto.doctorId, dto.date, type.durationMinutes, () =>
+    const slot = { doctorId: dto.doctorId, date: dto.date, duration: type.durationMinutes };
+    return withFreshSlots(db, slot, () =>
       db.appointment.create({
         data: {
           clinicId,
@@ -93,7 +101,7 @@ export class AppointmentsService {
     if (dto.doctorId) await findDoctor(db, doctorId);
     const duration = (current.endsAt.getTime() - current.startsAt.getTime()) / 60_000;
     const time = await slotTime(db, doctorId, dto.date, dto.start, duration);
-    return withFreshSlots(db, doctorId, dto.date, duration, () =>
+    return withFreshSlots(db, { doctorId, date: dto.date, duration, exceptId: id }, () =>
       db.appointment.update({ where: { id }, data: { doctorId, ...time } }),
     );
   }
@@ -172,26 +180,28 @@ async function slotTime(
 }
 
 /** Runs the write; on an overlap answers 409 with the fresh free slots (ПЗ 3.2). */
-async function withFreshSlots<T>(
-  db: ClinicDb,
-  doctorId: string,
-  date: string,
-  duration: number,
-  write: () => Promise<T>,
-) {
+async function withFreshSlots<T>(db: ClinicDb, slot: SlotSearch, write: () => Promise<T>) {
   try {
     return await write();
   } catch (e) {
     if (!isOverlap(e)) throw e;
     throw new ConflictException({
       message: 'The doctor is already busy at this time',
-      slots: await freeSlots(db, doctorId, date, duration),
+      slots: await freeSlots(db, slot),
     });
   }
 }
 
+interface SlotSearch {
+  doctorId: string;
+  date: string;
+  duration: number;
+  /** The visit being moved: its current time counts as free. */
+  exceptId?: string;
+}
+
 /** Starts ("HH:MM") on the 15-minute grid where the whole visit fits the working hours and nothing else. */
-async function freeSlots(db: ClinicDb, doctorId: string, date: string, duration: number) {
+async function freeSlots(db: ClinicDb, { doctorId, date, duration, exceptId }: SlotSearch) {
   const hours = await db.doctorSchedule.findFirst({
     where: { doctorId, weekday: weekdayOf(date) },
   });
@@ -199,6 +209,7 @@ async function freeSlots(db: ClinicDb, doctorId: string, date: string, duration:
   const busy = await db.appointment.findMany({
     where: {
       doctorId,
+      id: { not: exceptId },
       status: { not: 'CANCELLED' },
       startsAt: { lt: clinicTime(date, hours.endMinute) },
       endsAt: { gt: clinicTime(date, hours.startMinute) },
@@ -213,11 +224,6 @@ async function freeSlots(db: ClinicDb, doctorId: string, date: string, duration:
     if (s > now && !busy.some((b) => b.startsAt < e && b.endsAt > s)) slots.push(toTime(m));
   }
   return slots;
-}
-
-async function findDoctor(db: ClinicDb, id: string) {
-  const doctor = await db.user.findFirst({ where: { id, role: 'DOCTOR', deletedAt: null } });
-  if (!doctor) throw new NotFoundException('Doctor not found');
 }
 
 /** Hidden types stay on old appointments but take no new ones. */
