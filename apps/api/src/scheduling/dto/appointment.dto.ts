@@ -66,3 +66,18 @@ export class CreateBreakDto {
   @MaxLength(1000)
   note?: string;
 }
+
+/** Date and start are both required: the client always shows the new slot it picked. */
+export class RescheduleAppointmentDto {
+  @Matches(DATE_PATTERN)
+  @IsISO8601({ strict: true })
+  date: string;
+
+  @Matches(TIME_PATTERN)
+  start: string;
+
+  /** Another doctor of the clinic; the same one when left out. */
+  @IsOptional()
+  @IsUUID()
+  doctorId?: string;
+}

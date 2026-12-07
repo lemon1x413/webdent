@@ -7,7 +7,7 @@ import { createTestApp, deleteClinics, login, PASSWORD, registerClinic } from '.
 describe('booking: /api/appointments/slots and POST /api/appointments', () => {
   let app: INestApplication;
   let clinic: Awaited<ReturnType<typeof registerClinic>>;
-  const ids = { doctor: '', admin: '', patient: '', type: '', hidden: '' };
+  const ids = { doctor: '', admin: '', patient: '', type: '', hidden: '', visit: '' };
   let doctorCookie: string;
   let adminCookie: string;
 
@@ -103,6 +103,7 @@ describe('booking: /api/appointments/slots and POST /api/appointments', () => {
 
   it('books a slot by Kyiv time and takes the duration from the type', async () => {
     const res = await book({ start: '09:30', note: ' first visit ' }).expect(201);
+    ids.visit = res.body.id;
     expect(res.body).toMatchObject({
       kind: 'VISIT',
       status: 'SCHEDULED',
@@ -160,6 +161,43 @@ describe('booking: /api/appointments/slots and POST /api/appointments', () => {
     }
     await addBreak({ start: '10:00', end: '10:30', doctorId: ids.admin }).expect(404);
     await addBreak({ start: '10:00', end: '10:30' }, doctorCookie).expect(403);
+  });
+
+  it('moves a visit to another free slot and keeps its length', async () => {
+    const move = (body: object, id = ids.visit, cookie = adminCookie) =>
+      http()
+        .patch(`/api/appointments/${id}`)
+        .set('Cookie', cookie)
+        .send({ date: monday, ...body });
+
+    const res = await move({ start: '10:00' }).expect(200);
+    expect(res.body).toMatchObject({
+      startsAt: clinicTime(monday, 10 * 60).toISOString(),
+      endsAt: clinicTime(monday, 10 * 60 + 30).toISOString(),
+    });
+    expect((await slots().expect(200)).body.slots).toEqual(['09:30']);
+
+    expect((await move({ start: '10:30' }).expect(409)).body.slots).toEqual(['09:30']);
+    await move({ start: '09:40' }).expect(400);
+    await move({ start: '09:30', doctorId: ids.admin }).expect(404);
+    await move({ start: '09:30' }, crypto.randomUUID()).expect(404);
+    await move({ start: '09:30' }, ids.visit, doctorCookie).expect(403);
+
+    const { clinicId } = clinic;
+    const cancelled = await app
+      .get(PrismaService)
+      .forClinic(clinicId)
+      .appointment.create({
+        data: {
+          clinicId,
+          patientId: ids.patient,
+          doctorId: ids.doctor,
+          status: 'CANCELLED',
+          startsAt: clinicTime(monday, 9 * 60 + 30),
+          endsAt: clinicTime(monday, 10 * 60),
+        },
+      });
+    await move({ start: '09:30' }, cancelled.id).expect(400);
   });
 
   it('leaves booking to the owner and administrators', async () => {

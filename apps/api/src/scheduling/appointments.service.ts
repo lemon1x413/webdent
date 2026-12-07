@@ -11,6 +11,7 @@ import { ClinicDb, PrismaService } from '../prisma/prisma.service';
 import {
   CreateAppointmentDto,
   CreateBreakDto,
+  RescheduleAppointmentDto,
   ScheduleQuery,
   SlotsQuery,
 } from './dto/appointment.dto';
@@ -63,38 +64,37 @@ export class AppointmentsService {
     if (!(await db.patient.findFirst({ where: { id: dto.patientId } }))) {
       throw new NotFoundException('Patient not found');
     }
-    const start = toMinutes(dto.start);
-    const end = start + type.durationMinutes;
-    const hours = await db.doctorSchedule.findFirst({
-      where: { doctorId: dto.doctorId, weekday: weekdayOf(dto.date) },
-    });
-    if (start % SLOT_MINUTES || !hours || start < hours.startMinute || end > hours.endMinute) {
-      throw new BadRequestException('The start is not a slot of the doctor working hours');
-    }
-    const startsAt = clinicTime(dto.date, start);
-    if (startsAt <= new Date()) throw new BadRequestException('The start is in the past');
-
+    const time = await slotTime(db, dto.doctorId, dto.date, dto.start, type.durationMinutes);
     // No `include` here: with it a failed insert makes adapter-pg overlap queries (pg@9 rejects that).
-    try {
-      return await db.appointment.create({
+    return withFreshSlots(db, dto.doctorId, dto.date, type.durationMinutes, () =>
+      db.appointment.create({
         data: {
           clinicId,
           patientId: dto.patientId,
           doctorId: dto.doctorId,
           typeId: type.id,
-          startsAt,
-          endsAt: clinicTime(dto.date, end),
+          ...time,
           note: dto.note?.trim() || null,
         },
-      });
-    } catch (e) {
-      if (!isOverlap(e)) throw e;
-      // ПЗ 3.2: the client gets the fresh free slots to pick another one.
-      throw new ConflictException({
-        message: 'The doctor is already busy at this time',
-        slots: await freeSlots(db, dto.doctorId, dto.date, type.durationMinutes),
-      });
+      }),
+    );
+  }
+
+  /** UC-06. The visit keeps its length: a later change of the type duration does not touch it. */
+  async reschedule(clinicId: string, id: string, dto: RescheduleAppointmentDto) {
+    const db = this.prisma.forClinic(clinicId);
+    const current = await db.appointment.findFirst({ where: { id }, include: { visit: true } });
+    if (!current) throw new NotFoundException();
+    if (current.kind !== 'VISIT' || current.status !== 'SCHEDULED' || current.visit) {
+      throw new BadRequestException('Only a scheduled visit that has not started can be moved');
     }
+    const doctorId = dto.doctorId ?? current.doctorId;
+    if (dto.doctorId) await findDoctor(db, doctorId);
+    const duration = (current.endsAt.getTime() - current.startsAt.getTime()) / 60_000;
+    const time = await slotTime(db, doctorId, dto.date, dto.start, duration);
+    return withFreshSlots(db, doctorId, dto.date, duration, () =>
+      db.appointment.update({ where: { id }, data: { doctorId, ...time } }),
+    );
   }
 
   /** A break blocks the doctor's time without a patient; the same EXCLUDE keeps it from overlapping. */
@@ -123,6 +123,46 @@ export class AppointmentsService {
       if (isOverlap(e)) throw new ConflictException('The doctor has appointments at this time');
       throw e;
     }
+  }
+}
+
+/** Checks a start against the grid, the doctor's working hours and the clock. */
+async function slotTime(
+  db: ClinicDb,
+  doctorId: string,
+  date: string,
+  startTime: string,
+  duration: number,
+) {
+  const start = toMinutes(startTime);
+  const end = start + duration;
+  const hours = await db.doctorSchedule.findFirst({
+    where: { doctorId, weekday: weekdayOf(date) },
+  });
+  if (start % SLOT_MINUTES || !hours || start < hours.startMinute || end > hours.endMinute) {
+    throw new BadRequestException('The start is not a slot of the doctor working hours');
+  }
+  const startsAt = clinicTime(date, start);
+  if (startsAt <= new Date()) throw new BadRequestException('The start is in the past');
+  return { startsAt, endsAt: clinicTime(date, end) };
+}
+
+/** Runs the write; on an overlap answers 409 with the fresh free slots (ПЗ 3.2). */
+async function withFreshSlots<T>(
+  db: ClinicDb,
+  doctorId: string,
+  date: string,
+  duration: number,
+  write: () => Promise<T>,
+) {
+  try {
+    return await write();
+  } catch (e) {
+    if (!isOverlap(e)) throw e;
+    throw new ConflictException({
+      message: 'The doctor is already busy at this time',
+      slots: await freeSlots(db, doctorId, date, duration),
+    });
   }
 }
 

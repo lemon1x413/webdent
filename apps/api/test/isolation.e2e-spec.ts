@@ -13,7 +13,7 @@ describe('isolation between clinics', () => {
   let app: INestApplication;
   let a: Awaited<ReturnType<typeof registerClinic>>;
   let b: Awaited<ReturnType<typeof registerClinic>>;
-  const rowsOfA = { patient: '', doctor: '', type: '', owner: '' };
+  const rowsOfA = { patient: '', doctor: '', type: '', owner: '', appointment: '' };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -25,6 +25,7 @@ describe('isolation between clinics', () => {
     rowsOfA.patient = (await db.patient.findFirstOrThrow()).id;
     rowsOfA.type = (await db.appointmentType.findFirstOrThrow()).id;
     rowsOfA.owner = (await db.user.findFirstOrThrow()).id;
+    rowsOfA.appointment = (await db.appointment.findFirstOrThrow()).id;
     const doctor = await request(app.getHttpServer())
       .post('/api/staff')
       .set('Cookie', a.cookie)
@@ -47,6 +48,7 @@ describe('isolation between clinics', () => {
     ['GET', () => `/api/staff/${rowsOfA.doctor}/schedule`],
     ['PUT', () => `/api/staff/${rowsOfA.doctor}/schedule`],
     ['PATCH', () => `/api/appointment-types/${rowsOfA.type}`],
+    ['PATCH', () => `/api/appointments/${rowsOfA.appointment}`],
   ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
     const http = request(app.getHttpServer());
     const send = { GET: http.get, PUT: http.put, PATCH: http.patch, DELETE: http.delete }[
@@ -54,7 +56,7 @@ describe('isolation between clinics', () => {
     ]!.bind(http);
     await send(url())
       .set('Cookie', b.cookie)
-      .send({ fullName: 'Changed by B', days: [] })
+      .send({ fullName: 'Changed by B', days: [], date: '2030-01-07', start: '09:00' })
       .expect(404);
   });
 

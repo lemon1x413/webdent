@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser, Roles } from '../auth/decorators';
 import type { SessionPayload } from '../auth/session';
 import { AppointmentsService } from './appointments.service';
 import {
   CreateAppointmentDto,
   CreateBreakDto,
+  RescheduleAppointmentDto,
   ScheduleQuery,
   SlotsQuery,
 } from './dto/appointment.dto';
@@ -34,5 +35,15 @@ export class AppointmentsController {
   @Post('breaks')
   addBreak(@CurrentUser() session: SessionPayload, @Body() dto: CreateBreakDto) {
     return this.appointments.addBreak(session.clinicId, dto);
+  }
+
+  @Roles(['OWNER', 'ADMIN'])
+  @Patch(':id')
+  reschedule(
+    @CurrentUser() session: SessionPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RescheduleAppointmentDto,
+  ) {
+    return this.appointments.reschedule(session.clinicId, id, dto);
   }
 }
