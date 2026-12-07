@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
-import { normalizePhone } from '../phone';
+import { normalizePhone } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePatientDto, SearchPatientsQuery, UpdatePatientDto } from './dto/patient.dto';
 

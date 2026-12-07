@@ -1,4 +1,4 @@
-import './src/env';
+import './src/common/env';
 import { defineConfig, env } from 'prisma/config';
 
 export default defineConfig({

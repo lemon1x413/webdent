@@ -7,7 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { PHONE_PATTERN } from '../../phone';
+import { PHONE_PATTERN } from '../../common/phone';
 
 export class CreatePatientDto {
   @IsString()

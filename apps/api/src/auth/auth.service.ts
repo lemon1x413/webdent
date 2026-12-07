@@ -1,10 +1,10 @@
 import { ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../generated/prisma/client';
-import { requiredEnv } from '../env';
+import { requiredEnv } from '../common/env';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { uniqueEmail } from '../prisma/unique-email';
+import { uniqueEmail } from '../common/unique-email';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RequestPasswordResetDto, ResetPasswordDto } from './dto/password-reset.dto';

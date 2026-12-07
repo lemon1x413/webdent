@@ -1,4 +1,4 @@
-import '../src/env';
+import '../src/common/env';
 import { hashPassword } from '../src/auth/password';
 import { PrismaService } from '../src/prisma/prisma.service';
 

@@ -4,7 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { clinicUploadsDir, imagePath } from '../src/uploads';
+import { clinicUploadsDir, imagePath } from '../src/common/uploads';
 import { setupApp } from '../src/setup';
 
 export const PASSWORD = 'long-enough';

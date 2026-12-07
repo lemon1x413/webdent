@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { existsSync, rmSync } from 'node:fs';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ClinicService } from '../src/staff/clinic.service';
-import { clinicUploadsDir } from '../src/uploads';
+import { clinicUploadsDir } from '../src/common/uploads';
 import { createTestApp, deleteClinics, registerClinic, seedClinicData } from './helpers';
 
 describe('ClinicService.purgeExpired', () => {

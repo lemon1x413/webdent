@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
-import { requiredEnv } from '../env';
+import { requiredEnv } from '../common/env';
 
 @Injectable()
 export class MailService {

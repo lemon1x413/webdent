@@ -3,7 +3,7 @@ import { hashPassword } from '../auth/password';
 import type { SessionPayload } from '../auth/session';
 import { Role, User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { uniqueEmail } from '../prisma/unique-email';
+import { uniqueEmail } from '../common/unique-email';
 import { CreateStaffDto, ListStaffQuery, UpdateStaffDto } from './dto/staff.dto';
 
 /** FR-5: the owner manages administrators and doctors, an administrator manages doctors. */

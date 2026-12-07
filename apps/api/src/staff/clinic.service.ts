@@ -13,10 +13,10 @@ import { pipeline } from 'node:stream/promises';
 import { consumeToken, newToken } from '../auth/one-time-token';
 import { verifyPassword } from '../auth/password';
 import type { SessionPayload } from '../auth/session';
-import { requiredEnv } from '../env';
+import { requiredEnv } from '../common/env';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { clinicUploadsDir, imagePath } from '../uploads';
+import { clinicUploadsDir, imagePath } from '../common/uploads';
 import { CancelDeletionDto } from './dto/cancel-deletion.dto';
 import { DeleteClinicDto } from './dto/delete-clinic.dto';
 
