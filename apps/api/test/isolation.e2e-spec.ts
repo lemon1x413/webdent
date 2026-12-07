@@ -1,0 +1,76 @@
+import { INestApplication } from '@nestjs/common';
+import { rmSync } from 'node:fs';
+import request from 'supertest';
+import { clinicUploadsDir } from '../src/common/uploads';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { createTestApp, deleteClinics, PASSWORD, registerClinic, seedClinicData } from './helpers';
+
+/**
+ * FR-6: one clinic never reaches another clinic's data. Clinic B's owner, who can do the most,
+ * aims every route at the rows of clinic A. New routes with an :id get a line here.
+ */
+describe('isolation between clinics', () => {
+  let app: INestApplication;
+  let a: Awaited<ReturnType<typeof registerClinic>>;
+  let b: Awaited<ReturnType<typeof registerClinic>>;
+  const rowsOfA = { patient: '', doctor: '' };
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    a = await registerClinic(app, 'ClinicA');
+    b = await registerClinic(app, 'ClinicB');
+    await seedClinicData(app, a.clinicId);
+    await seedClinicData(app, b.clinicId);
+    const db = app.get(PrismaService).forClinic(a.clinicId);
+    rowsOfA.patient = (await db.patient.findFirstOrThrow()).id;
+    const doctor = await request(app.getHttpServer())
+      .post('/api/staff')
+      .set('Cookie', a.cookie)
+      .send({ role: 'DOCTOR', fullName: 'Doctor A', email: `doc-${a.email}`, password: PASSWORD })
+      .expect(201);
+    rowsOfA.doctor = doctor.body.id;
+  });
+
+  afterAll(async () => {
+    for (const c of [a, b]) rmSync(clinicUploadsDir(c.clinicId), { recursive: true, force: true });
+    await deleteClinics(app, a.clinicId, b.clinicId);
+    await app.close();
+  });
+
+  it.each([
+    ['GET', () => `/api/patients/${rowsOfA.patient}`],
+    ['PATCH', () => `/api/patients/${rowsOfA.patient}`],
+    ['PATCH', () => `/api/staff/${rowsOfA.doctor}`],
+    ['DELETE', () => `/api/staff/${rowsOfA.doctor}`],
+  ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
+    const http = request(app.getHttpServer());
+    const send = { GET: http.get, PATCH: http.patch, DELETE: http.delete }[method]!.bind(http);
+    await send(url()).set('Cookie', b.cookie).send({ fullName: 'Changed by B' }).expect(404);
+  });
+
+  it('keeps clinic A rows unchanged after those requests', async () => {
+    const prisma = app.get(PrismaService);
+    const patient = await prisma.patient.findUniqueOrThrow({ where: { id: rowsOfA.patient } });
+    const doctor = await prisma.user.findUniqueOrThrow({ where: { id: rowsOfA.doctor } });
+    expect(patient.fullName).toBe('Patient');
+    expect(doctor).toMatchObject({ fullName: 'Doctor A', deletedAt: null });
+  });
+
+  it.each([
+    ['/api/patients', 'Patient'],
+    ['/api/staff', 'ClinicB Owner'],
+  ])('lists from %s only rows of the own clinic', async (url, onlyName) => {
+    const res = await request(app.getHttpServer()).get(url).set('Cookie', b.cookie).expect(200);
+    expect(res.body.map((row: { fullName: string }) => row.fullName)).toEqual([onlyName]);
+    expect(JSON.stringify(res.body)).not.toContain(a.clinicId);
+  });
+
+  it('ignores a clinicId sent in the body', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/patients')
+      .set('Cookie', b.cookie)
+      .send({ fullName: 'Planted', phone: '+380507770000', clinicId: a.clinicId })
+      .expect(201);
+    expect(res.body.clinicId).toBe(b.clinicId);
+  });
+});
