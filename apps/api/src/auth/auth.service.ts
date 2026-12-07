@@ -39,9 +39,14 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findFirst({
       where: { email: dto.email.toLowerCase(), deletedAt: null },
+      include: { clinic: { select: { status: true } } },
     });
     const valid = await verifyPassword(user?.passwordHash ?? (await this.dummyHash), dto.password);
     if (!user || !valid) throw new UnauthorizedException('Invalid email or password');
+    // Told only after the password check, so it does not reveal anything to strangers.
+    if (user.clinic.status !== 'ACTIVE') {
+      throw new ForbiddenException('The clinic is scheduled for deletion');
+    }
 
     return { token: await this.sign(user), user: publicUser(user) };
   }

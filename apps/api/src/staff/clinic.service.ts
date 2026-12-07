@@ -1,9 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { ZipArchive } from 'archiver';
 import { existsSync } from 'node:fs';
 import type { Writable } from 'node:stream';
+import { verifyPassword } from '../auth/password';
+import type { SessionPayload } from '../auth/session';
 import { PrismaService } from '../prisma/prisma.service';
 import { imagePath } from '../uploads';
+import { DeleteClinicDto } from './dto/delete-clinic.dto';
+
+export const DELETION_GRACE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const EXTENSIONS: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png' };
 
@@ -61,5 +66,33 @@ export class ClinicService {
     }
     await zip.finalize();
     await done;
+  }
+
+  /**
+   * FR-7: the clinic is deleted for good after 30 days. Until then every session is revoked and
+   * sign-in is blocked, but the data stays and the deletion can be cancelled.
+   */
+  async scheduleDeletion(session: SessionPayload, dto: DeleteClinicDto) {
+    const owner = await this.prisma.user.findUniqueOrThrow({
+      where: { id: session.sub },
+      include: { clinic: true },
+    });
+    const confirmed =
+      (await verifyPassword(owner.passwordHash, dto.password)) &&
+      dto.clinicName.trim() === owner.clinic.name;
+    if (!confirmed) throw new ForbiddenException('Password or clinic name is incorrect');
+
+    const deleteAfter = new Date(Date.now() + DELETION_GRACE_MS);
+    await this.prisma.$transaction([
+      this.prisma.clinic.update({
+        where: { id: owner.clinicId },
+        data: { status: 'PENDING_DELETION', deleteAfter },
+      }),
+      this.prisma.user.updateMany({
+        where: { clinicId: owner.clinicId },
+        data: { tokenVersion: { increment: 1 } },
+      }),
+    ]);
+    return { deleteAfter };
   }
 }
