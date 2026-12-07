@@ -49,14 +49,25 @@ describe('isolation between clinics', () => {
     ['PUT', () => `/api/staff/${rowsOfA.doctor}/schedule`],
     ['PATCH', () => `/api/appointment-types/${rowsOfA.type}`],
     ['PATCH', () => `/api/appointments/${rowsOfA.appointment}`],
+    ['POST', () => `/api/appointments/${rowsOfA.appointment}/cancel`],
   ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
     const http = request(app.getHttpServer());
-    const send = { GET: http.get, PUT: http.put, PATCH: http.patch, DELETE: http.delete }[
-      method
-    ]!.bind(http);
+    const send = {
+      GET: http.get,
+      POST: http.post,
+      PUT: http.put,
+      PATCH: http.patch,
+      DELETE: http.delete,
+    }[method]!.bind(http);
     await send(url())
       .set('Cookie', b.cookie)
-      .send({ fullName: 'Changed by B', days: [], date: '2030-01-07', start: '09:00' })
+      .send({
+        fullName: 'Changed by B',
+        days: [],
+        date: '2030-01-07',
+        start: '09:00',
+        reason: 'By B',
+      })
       .expect(404);
   });
 

@@ -81,3 +81,11 @@ export class RescheduleAppointmentDto {
   @IsUUID()
   doctorId?: string;
 }
+
+export class CancelAppointmentDto {
+  /** Required for a visit, optional for a break (checked in the service). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}

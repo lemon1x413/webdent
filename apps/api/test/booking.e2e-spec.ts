@@ -200,6 +200,47 @@ describe('booking: /api/appointments/slots and POST /api/appointments', () => {
     await move({ start: '09:30' }, cancelled.id).expect(400);
   });
 
+  it('cancels with a reason, frees the slot and answers a repeat with 200', async () => {
+    const cancel = (id: string, body: object = {}, cookie = adminCookie) =>
+      http().post(`/api/appointments/${id}/cancel`).set('Cookie', cookie).send(body);
+
+    await cancel(ids.visit).expect(400); // a visit needs a reason
+    await cancel(ids.visit, { reason: 'Sick' }, doctorCookie).expect(403);
+    const res = await cancel(ids.visit, { reason: ' Sick ' }).expect(200);
+    expect(res.body).toMatchObject({ status: 'CANCELLED', cancelReason: 'Sick' });
+    expect((await cancel(ids.visit, { reason: 'Again' }).expect(200)).body.cancelReason).toBe(
+      'Sick',
+    );
+    expect((await slots().expect(200)).body.slots).toEqual(['09:30', '09:45', '10:00']);
+
+    const db = app.get(PrismaService).forClinic(clinic.clinicId);
+    const lunch = await db.appointment.findFirstOrThrow({
+      where: { kind: 'BREAK', note: 'Lunch' },
+    });
+    await cancel(lunch.id).expect(200); // a break goes without a reason
+    expect((await slots().expect(200)).body.slots).toEqual([
+      '09:30',
+      '09:45',
+      '10:00',
+      '10:15',
+      '10:30',
+    ]);
+
+    const { clinicId } = clinic;
+    const started = await db.appointment.create({
+      data: {
+        clinicId,
+        patientId: ids.patient,
+        doctorId: ids.doctor,
+        startsAt: clinicTime(monday, 10 * 60),
+        endsAt: clinicTime(monday, 10 * 60 + 30),
+        visit: { create: { clinicId } },
+      },
+    });
+    await cancel(started.id, { reason: 'Late' }).expect(400);
+    await cancel(crypto.randomUUID(), { reason: 'Late' }).expect(404);
+  });
+
   it('leaves booking to the owner and administrators', async () => {
     await book({}, doctorCookie).expect(403);
   });

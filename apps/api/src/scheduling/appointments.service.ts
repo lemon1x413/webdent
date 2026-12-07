@@ -9,6 +9,7 @@ import { addDays, clinicTime, toMinutes, toTime, weekdayOf } from '../common/cli
 import { Prisma } from '../generated/prisma/client';
 import { ClinicDb, PrismaService } from '../prisma/prisma.service';
 import {
+  CancelAppointmentDto,
   CreateAppointmentDto,
   CreateBreakDto,
   RescheduleAppointmentDto,
@@ -95,6 +96,29 @@ export class AppointmentsService {
     return withFreshSlots(db, doctorId, dto.date, duration, () =>
       db.appointment.update({ where: { id }, data: { doctorId, ...time } }),
     );
+  }
+
+  /**
+   * UC-07. Status CANCELLED takes the row out of the EXCLUDE constraint, so the slot is free again.
+   * Breaks are removed the same way. Cancelling twice answers with the cancelled row.
+   */
+  async cancel(clinicId: string, id: string, dto: CancelAppointmentDto) {
+    const db = this.prisma.forClinic(clinicId);
+    const current = await db.appointment.findFirst({ where: { id }, include: { visit: true } });
+    if (!current) throw new NotFoundException();
+    const { visit, ...appointment } = current;
+    if (appointment.status === 'CANCELLED') return appointment;
+    if (appointment.status !== 'SCHEDULED' || visit) {
+      throw new BadRequestException('A visit that has started or ended cannot be cancelled');
+    }
+    const reason = dto.reason?.trim();
+    if (appointment.kind === 'VISIT' && !reason) {
+      throw new BadRequestException('Give the reason for cancelling a visit');
+    }
+    return db.appointment.update({
+      where: { id },
+      data: { status: 'CANCELLED', cancelReason: reason || null },
+    });
   }
 
   /** A break blocks the doctor's time without a patient; the same EXCLUDE keeps it from overlapping. */
