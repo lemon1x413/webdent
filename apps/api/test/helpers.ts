@@ -1,14 +1,17 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { clinicUploadsDir, imagePath } from '../src/uploads';
 import { setupApp } from '../src/setup';
 
 export const PASSWORD = 'long-enough';
 
-export async function createTestApp() {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+/** The app configured as in production; extra controllers let a test add routes of its own. */
+export async function createTestApp(controllers: Type[] = []) {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
   const app = moduleRef.createNestApplication();
   setupApp(app);
   await app.init();
@@ -27,8 +30,11 @@ export async function login(app: INestApplication, email: string, password = PAS
 }
 
 /** Registers a new clinic with a unique owner email and signs the owner in. */
-export async function registerClinic(app: INestApplication, name: string) {
-  const email = `${name.toLowerCase()}-${crypto.randomUUID()}@test.webdent`;
+export async function registerClinic(
+  app: INestApplication,
+  name: string,
+  email = `${name.toLowerCase()}-${crypto.randomUUID()}@test.webdent`,
+) {
   const res = await request(app.getHttpServer())
     .post('/api/auth/register')
     .send({ clinicName: name, fullName: `${name} Owner`, email, password: PASSWORD })
@@ -62,4 +68,48 @@ export async function tokenSentTo(to: string, page: string, count: number) {
   const res = await fetch(`${MAILPIT}/api/v1/message/${mails[0].ID}`);
   const { Text } = (await res.json()) as { Text: string };
   return new RegExp(`${page}\\?token=([\\w-]+)`).exec(Text)![1];
+}
+
+export const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+/** One row of every clinic model, linked the way real data is, plus one image file on disk. */
+export async function seedClinicData(app: INestApplication, clinicId: string) {
+  const db = app.get(PrismaService).forClinic(clinicId);
+  const owner = await db.user.findFirstOrThrow();
+  const patient = await db.patient.create({
+    data: { clinicId, fullName: 'Patient', phone: '+380501112233' },
+  });
+  const service = await db.service.create({ data: { clinicId, name: 'Filling', price: 1800 } });
+  const appointment = await db.appointment.create({
+    data: {
+      clinicId,
+      patientId: patient.id,
+      doctorId: owner.id,
+      startsAt: new Date('2026-12-10T10:00Z'),
+      endsAt: new Date('2026-12-10T10:45Z'),
+    },
+  });
+  const visit = await db.visit.create({
+    data: {
+      clinicId,
+      appointmentId: appointment.id,
+      total: 1800,
+      services: { create: { serviceId: service.id, name: 'Filling', price: 1800 } },
+    },
+  });
+  await db.payment.create({
+    data: { clinicId, visitId: visit.id, receivedById: owner.id, amount: 1800, method: 'CASH' },
+  });
+  const image = await db.image.create({
+    data: {
+      clinicId,
+      patientId: patient.id,
+      uploadedById: owner.id,
+      mimeType: 'image/png',
+      size: PNG.length,
+    },
+  });
+  mkdirSync(clinicUploadsDir(clinicId), { recursive: true });
+  writeFileSync(imagePath(clinicId, image.id), PNG);
+  return { imageId: image.id };
 }

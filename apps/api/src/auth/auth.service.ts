@@ -1,21 +1,15 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma, User } from '../generated/prisma/client';
+import { User } from '../generated/prisma/client';
 import { requiredEnv } from '../env';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { uniqueEmail } from '../prisma/unique-email';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RequestPasswordResetDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { RegisterDto } from './dto/register.dto';
-import { hashToken, newToken } from './one-time-token';
+import { consumeToken, newToken } from './one-time-token';
 import { hashPassword, verifyPassword } from './password';
 import { SessionPayload } from './session';
 
@@ -120,21 +114,9 @@ export class AuthService {
   async resetPassword(dto: ResetPasswordDto) {
     const passwordHash = await hashPassword(dto.newPassword);
     await this.prisma.$transaction(async (tx) => {
-      const token = await tx.oneTimeToken.findUnique({
-        where: { tokenHash: hashToken(dto.token) },
-      });
-      // The conditional update makes the link single-use even for two parallel requests.
-      const used =
-        token?.purpose === 'RESET_PASSWORD' &&
-        (await tx.oneTimeToken.updateMany({
-          where: { id: token.id, usedAt: null, expiresAt: { gt: new Date() } },
-          data: { usedAt: new Date() },
-        }));
-      if (!token || !used || used.count !== 1) {
-        throw new BadRequestException('The link is invalid or has expired');
-      }
+      const user = await consumeToken(tx, dto.token, 'RESET_PASSWORD');
       await tx.user.update({
-        where: { id: token.userId, deletedAt: null },
+        where: { id: user.id },
         data: { passwordHash, tokenVersion: { increment: 1 } },
       });
     });
@@ -146,9 +128,9 @@ export class AuthService {
 
   async register(dto: RegisterDto) {
     const passwordHash = await hashPassword(dto.password);
-    try {
-      // A nested create runs in one transaction: no clinic without an owner.
-      const clinic = await this.prisma.clinic.create({
+    // A nested create runs in one transaction: no clinic without an owner.
+    const clinic = await uniqueEmail(
+      this.prisma.clinic.create({
         data: {
           name: dto.clinicName.trim(),
           users: {
@@ -161,14 +143,9 @@ export class AuthService {
           },
         },
         include: { users: { select: { id: true } } },
-      });
-      return { clinicId: clinic.id, userId: clinic.users[0].id };
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new ConflictException('Email is already registered');
-      }
-      throw e;
-    }
+      }),
+    );
+    return { clinicId: clinic.id, userId: clinic.users[0].id };
   }
 
   private sign(user: User) {

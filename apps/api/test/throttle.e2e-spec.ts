@@ -1,13 +1,10 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { setupApp } from '../src/setup';
+import { createTestApp, deleteClinics, registerClinic } from './helpers';
 
 describe('rate limits on sign-in', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let clinic: Awaited<ReturnType<typeof registerClinic>>;
   const email = `throttle-${Date.now()}@test.webdent`;
   const password = 'long-enough';
   const login = (ip: string, pwd: string, to = email) =>
@@ -17,20 +14,12 @@ describe('rate limits on sign-in', () => {
       .send({ email: to, password: pwd });
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    setupApp(app);
-    await app.init();
-    prisma = app.get(PrismaService);
-    await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ clinicName: 'Smile', fullName: 'Owner', email, password })
-      .expect(201);
+    app = await createTestApp();
+    clinic = await registerClinic(app, 'Smile', email);
   });
 
   afterAll(async () => {
-    const owner = await prisma.user.findUnique({ where: { email } });
-    if (owner) await prisma.clinic.delete({ where: { id: owner.clinicId } });
+    await deleteClinics(app, clinic.clinicId);
     await app.close();
   });
 
@@ -46,5 +35,19 @@ describe('rate limits on sign-in', () => {
       await login('203.0.113.3', 'wrong-password', `user${i}@test.webdent`).expect(401);
     }
     await login('203.0.113.3', 'wrong-password', 'user30@test.webdent').expect(429);
+  });
+
+  it('counts password guesses of a signed-in user per account, whatever email the body carries', async () => {
+    const guess = (i: number) =>
+      request(app.getHttpServer())
+        .post('/api/auth/password')
+        .set('Cookie', clinic.cookie)
+        .send({
+          currentPassword: 'wrong-password',
+          newPassword: 'new-password',
+          email: `${i}@x.ua`,
+        });
+    for (let i = 0; i < 5; i++) await guess(i).expect(403);
+    await guess(5).expect(429);
   });
 });

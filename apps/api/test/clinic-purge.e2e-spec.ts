@@ -1,9 +1,9 @@
 import { INestApplication } from '@nestjs/common';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ClinicService } from '../src/staff/clinic.service';
-import { clinicUploadsDir, imagePath } from '../src/uploads';
-import { createTestApp, deleteClinics, registerClinic } from './helpers';
+import { clinicUploadsDir } from '../src/uploads';
+import { createTestApp, deleteClinics, registerClinic, seedClinicData } from './helpers';
 
 describe('ClinicService.purgeExpired', () => {
   let app: INestApplication;
@@ -29,10 +29,8 @@ describe('ClinicService.purgeExpired', () => {
       where: { id: ids.waiting },
       data: { status: 'PENDING_DELETION', deleteAfter: new Date(Date.now() + day) },
     });
-    for (const id of Object.values(ids)) {
-      mkdirSync(clinicUploadsDir(id), { recursive: true });
-      writeFileSync(imagePath(id, 'file'), 'x');
-    }
+    // Real data in every clinic: the cascade must get through visits, payments and images.
+    for (const id of Object.values(ids)) await seedClinicData(app, id);
   });
 
   afterAll(async () => {
@@ -46,13 +44,21 @@ describe('ClinicService.purgeExpired', () => {
   it('deletes only clinics past their grace period, with staff and image files', async () => {
     await app.get(ClinicService).purgeExpired();
 
-    expect(await prisma.clinic.findUnique({ where: { id: ids.expired } })).toBeNull();
-    expect(await prisma.user.count({ where: { clinicId: ids.expired } })).toBe(0);
+    const left = (clinicId: string) =>
+      Promise.all([
+        prisma.clinic.count({ where: { id: clinicId } }),
+        prisma.user.count({ where: { clinicId } }),
+        prisma.patient.count({ where: { clinicId } }),
+        prisma.visit.count({ where: { clinicId } }),
+        prisma.payment.count({ where: { clinicId } }),
+        prisma.image.count({ where: { clinicId } }),
+      ]);
+    expect(await left(ids.expired)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(existsSync(clinicUploadsDir(ids.expired))).toBe(false);
 
     for (const id of [ids.waiting, ids.active]) {
-      expect(await prisma.clinic.findUnique({ where: { id } })).not.toBeNull();
-      expect(existsSync(imagePath(id, 'file'))).toBe(true);
+      expect(await left(id)).toEqual([1, 1, 1, 1, 1, 1]);
+      expect(existsSync(clinicUploadsDir(id))).toBe(true);
     }
   });
 });

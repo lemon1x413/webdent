@@ -1,13 +1,9 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { hashPassword } from '../auth/password';
 import type { SessionPayload } from '../auth/session';
-import { Prisma, Role, User } from '../generated/prisma/client';
+import { Role, User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { uniqueEmail } from '../prisma/unique-email';
 import { CreateStaffDto, ListStaffQuery, UpdateStaffDto } from './dto/staff.dto';
 
 /** FR-5: the owner manages administrators and doctors, an administrator manages doctors. */
@@ -93,17 +89,6 @@ export class StaffService {
 
   private assertManages(session: SessionPayload, role: Role) {
     if (!MANAGES[session.role].includes(role)) throw new ForbiddenException();
-  }
-}
-
-async function uniqueEmail(query: Promise<User>) {
-  try {
-    return await query;
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-      throw new ConflictException('Email is already registered');
-    }
-    throw e;
   }
 }
 

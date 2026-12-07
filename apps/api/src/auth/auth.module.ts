@@ -22,7 +22,7 @@ import { SESSION_TTL_SECONDS } from './session';
         ttl: 15 * 60_000,
         limit: 5,
         getTracker: (req: { ip?: string; body?: { email?: unknown }; user?: { sub: string } }) =>
-          `${req.ip}:${String(req.body?.email ?? req.user?.sub ?? '').toLowerCase()}`,
+          `${req.ip}:${String(req.user?.sub ?? req.body?.email ?? '').toLowerCase()}`,
       },
     ]),
     JwtModule.register({

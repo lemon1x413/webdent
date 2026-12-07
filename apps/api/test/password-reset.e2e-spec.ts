@@ -1,34 +1,25 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { setupApp } from '../src/setup';
-import { mailsTo, tokenSentTo } from './helpers';
+import { createTestApp, deleteClinics, mailsTo, registerClinic, tokenSentTo } from './helpers';
 
 describe('password reset by email', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let clinic: Awaited<ReturnType<typeof registerClinic>>;
   const email = `reset-${Date.now()}@test.webdent`;
   const requestReset = () =>
     request(app.getHttpServer()).post('/api/auth/password-reset').send({ email }).expect(204);
   const password = 'long-enough';
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    setupApp(app);
-    await app.init();
+    app = await createTestApp();
     prisma = app.get(PrismaService);
-    await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ clinicName: 'Smile', fullName: 'Owner', email, password })
-      .expect(201);
+    clinic = await registerClinic(app, 'Smile', email);
   });
 
   afterAll(async () => {
-    const owner = await prisma.user.findUnique({ where: { email } });
-    if (owner) await prisma.clinic.delete({ where: { id: owner.clinicId } });
+    await deleteClinics(app, clinic.clinicId);
     await app.close();
   });
 
@@ -95,5 +86,23 @@ describe('password reset by email', () => {
       .post('/api/auth/password-reset/confirm')
       .send({ token, newPassword: 'other-password' })
       .expect(400);
+  });
+
+  it('rejects the link of a user removed after it was sent', async () => {
+    const http = app.getHttpServer();
+    // Another IP: this address already used its 5 reset requests per 15 minutes.
+    await request(http)
+      .post('/api/auth/password-reset')
+      .set('X-Forwarded-For', '203.0.113.9')
+      .send({ email })
+      .expect(204);
+    const token = await tokenSentTo(email, 'reset-password', 5);
+    await prisma.user.update({ where: { email }, data: { deletedAt: new Date() } });
+    await request(http)
+      .post('/api/auth/password-reset/confirm')
+      .set('X-Forwarded-For', '203.0.113.9')
+      .send({ token, newPassword: 'other-password' })
+      .expect(400);
+    await prisma.user.update({ where: { email }, data: { deletedAt: null } });
   });
 });

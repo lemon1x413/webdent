@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -10,7 +9,8 @@ import { ZipArchive } from 'archiver';
 import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import type { Writable } from 'node:stream';
-import { hashToken, newToken } from '../auth/one-time-token';
+import { pipeline } from 'node:stream/promises';
+import { consumeToken, newToken } from '../auth/one-time-token';
 import { verifyPassword } from '../auth/password';
 import type { SessionPayload } from '../auth/session';
 import { requiredEnv } from '../env';
@@ -65,12 +65,8 @@ export class ClinicService {
     };
 
     const zip = new ZipArchive({ zlib: { level: 6 } });
-    const done = new Promise<void>((resolve, reject) => {
-      zip.on('error', reject);
-      out.on('finish', resolve);
-      out.on('error', reject);
-    });
-    zip.pipe(out);
+    // Rejects and closes both streams when the download is aborted, so nothing is left hanging.
+    const sent = pipeline(zip, out);
     zip.append(JSON.stringify(data, null, 2), { name: 'clinic.json' });
     for (const image of images) {
       const path = imagePath(clinicId, image.id);
@@ -81,8 +77,9 @@ export class ClinicService {
       }
       zip.file(path, { name: `images/${image.id}${EXTENSIONS[image.mimeType] ?? ''}` });
     }
-    await zip.finalize();
-    await done;
+    // A failure here also fails the pipeline, which is what the caller awaits.
+    zip.finalize().catch(() => undefined);
+    await sent;
   }
 
   /**
@@ -139,21 +136,9 @@ export class ClinicService {
   /** Restores the clinic; staff sign in again as before. */
   async cancelDeletion(dto: CancelDeletionDto) {
     await this.prisma.$transaction(async (tx) => {
-      const token = await tx.oneTimeToken.findUnique({
-        where: { tokenHash: hashToken(dto.token) },
-        include: { user: true },
-      });
-      const used =
-        token?.purpose === 'CANCEL_DELETION' &&
-        (await tx.oneTimeToken.updateMany({
-          where: { id: token.id, usedAt: null, expiresAt: { gt: new Date() } },
-          data: { usedAt: new Date() },
-        }));
-      if (!token || !used || used.count !== 1) {
-        throw new BadRequestException('The link is invalid or has expired');
-      }
+      const owner = await consumeToken(tx, dto.token, 'CANCEL_DELETION');
       await tx.clinic.update({
-        where: { id: token.user.clinicId, status: 'PENDING_DELETION' },
+        where: { id: owner.clinicId, status: 'PENDING_DELETION' },
         data: { status: 'ACTIVE', deleteAfter: null },
       });
     });

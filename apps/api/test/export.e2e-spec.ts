@@ -1,13 +1,20 @@
 import { INestApplication } from '@nestjs/common';
 import AdmZip from 'adm-zip';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { rmSync } from 'node:fs';
+import { Writable } from 'node:stream';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { clinicUploadsDir, imagePath } from '../src/uploads';
-import { createTestApp, deleteClinics, login, PASSWORD, registerClinic } from './helpers';
-
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+import { ClinicService } from '../src/staff/clinic.service';
+import { clinicUploadsDir } from '../src/uploads';
+import {
+  createTestApp,
+  deleteClinics,
+  login,
+  PASSWORD,
+  PNG,
+  registerClinic,
+  seedClinicData,
+} from './helpers';
 
 describe('GET /api/clinic/export', () => {
   let app: INestApplication;
@@ -31,46 +38,8 @@ describe('GET /api/clinic/export', () => {
     clinic = await registerClinic(app, 'Export');
     other = await registerClinic(app, 'Other');
 
+    ({ imageId } = await seedClinicData(app, clinic.clinicId));
     const prisma = app.get(PrismaService);
-    const { clinicId } = clinic;
-    const db = prisma.forClinic(clinicId);
-    const owner = await db.user.findFirstOrThrow();
-    const patient = await db.patient.create({
-      data: { clinicId, fullName: 'Patient', phone: '+380501112233' },
-    });
-    const service = await db.service.create({ data: { clinicId, name: 'Filling', price: 1800 } });
-    const appointment = await db.appointment.create({
-      data: {
-        clinicId,
-        patientId: patient.id,
-        doctorId: owner.id,
-        startsAt: new Date('2026-12-10T10:00Z'),
-        endsAt: new Date('2026-12-10T10:45Z'),
-      },
-    });
-    const visit = await db.visit.create({
-      data: {
-        clinicId,
-        appointmentId: appointment.id,
-        total: 1800,
-        services: { create: { serviceId: service.id, name: 'Filling', price: 1800 } },
-      },
-    });
-    await db.payment.create({
-      data: { clinicId, visitId: visit.id, receivedById: owner.id, amount: 1800, method: 'CASH' },
-    });
-    const image = await db.image.create({
-      data: {
-        clinicId,
-        patientId: patient.id,
-        uploadedById: owner.id,
-        mimeType: 'image/png',
-        size: PNG.length,
-      },
-    });
-    imageId = image.id;
-    mkdirSync(dirname(imagePath(clinicId, imageId)), { recursive: true });
-    writeFileSync(imagePath(clinicId, imageId), PNG);
     await prisma.forClinic(other.clinicId).patient.create({
       data: { clinicId: other.clinicId, fullName: 'Foreign', phone: '+380509999999' },
     });
@@ -111,5 +80,15 @@ describe('GET /api/clinic/export', () => {
       })
       .expect(201);
     await download(await login(app, admin.body.email)).expect(403);
+  });
+
+  it('stops instead of hanging when the download is aborted', async () => {
+    const aborted = new Writable({
+      write(_chunk, _encoding, callback) {
+        this.destroy();
+        callback();
+      },
+    });
+    await expect(app.get(ClinicService).export(clinic.clinicId, aborted)).rejects.toThrow();
   });
 });
