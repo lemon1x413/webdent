@@ -7,6 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { PHONE_PATTERN } from '../../phone';
 
 export class CreateStaffDto {
   @IsIn(['ADMIN', 'DOCTOR'])
@@ -18,7 +19,7 @@ export class CreateStaffDto {
   fullName: string;
 
   @IsOptional()
-  @Matches(/^\+?[0-9 ()-]{7,20}$/)
+  @Matches(PHONE_PATTERN)
   phone?: string;
 
   @IsEmail()
@@ -40,7 +41,7 @@ export class UpdateStaffDto {
   fullName?: string;
 
   @IsOptional()
-  @Matches(/^\+?[0-9 ()-]{7,20}$/)
+  @Matches(PHONE_PATTERN)
   phone?: string;
 
   @IsOptional()
