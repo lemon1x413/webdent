@@ -13,7 +13,7 @@ describe('isolation between clinics', () => {
   let app: INestApplication;
   let a: Awaited<ReturnType<typeof registerClinic>>;
   let b: Awaited<ReturnType<typeof registerClinic>>;
-  const rowsOfA = { patient: '', doctor: '' };
+  const rowsOfA = { patient: '', doctor: '', type: '' };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -23,6 +23,7 @@ describe('isolation between clinics', () => {
     await seedClinicData(app, b.clinicId);
     const db = app.get(PrismaService).forClinic(a.clinicId);
     rowsOfA.patient = (await db.patient.findFirstOrThrow()).id;
+    rowsOfA.type = (await db.appointmentType.findFirstOrThrow()).id;
     const doctor = await request(app.getHttpServer())
       .post('/api/staff')
       .set('Cookie', a.cookie)
@@ -44,6 +45,7 @@ describe('isolation between clinics', () => {
     ['DELETE', () => `/api/staff/${rowsOfA.doctor}`],
     ['GET', () => `/api/staff/${rowsOfA.doctor}/schedule`],
     ['PUT', () => `/api/staff/${rowsOfA.doctor}/schedule`],
+    ['PATCH', () => `/api/appointment-types/${rowsOfA.type}`],
   ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
     const http = request(app.getHttpServer());
     const send = { GET: http.get, PUT: http.put, PATCH: http.patch, DELETE: http.delete }[
@@ -66,9 +68,12 @@ describe('isolation between clinics', () => {
   it.each([
     ['/api/patients', 'Patient'],
     ['/api/staff', 'ClinicB Owner'],
+    ['/api/appointment-types', 'Treatment'],
   ])('lists from %s only rows of the own clinic', async (url, onlyName) => {
     const res = await request(app.getHttpServer()).get(url).set('Cookie', b.cookie).expect(200);
-    expect(res.body.map((row: { fullName: string }) => row.fullName)).toEqual([onlyName]);
+    expect(
+      res.body.map((row: { fullName?: string; name?: string }) => row.fullName ?? row.name),
+    ).toEqual([onlyName]);
     expect(JSON.stringify(res.body)).not.toContain(a.clinicId);
   });
 

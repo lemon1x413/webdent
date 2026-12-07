@@ -5,6 +5,7 @@ import { MailModule } from './mail/mail.module';
 import { HealthController } from './health.controller';
 import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SchedulingModule } from './scheduling/scheduling.module';
 import { StaffModule } from './staff/staff.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { StaffModule } from './staff/staff.module';
     AuthModule,
     StaffModule,
     PatientsModule,
+    SchedulingModule,
   ],
   controllers: [HealthController],
 })
