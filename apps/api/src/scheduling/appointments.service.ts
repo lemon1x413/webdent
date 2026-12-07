@@ -1,8 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
-import { addDays, clinicTime, weekdayOf } from '../common/clinic-time';
-import { PrismaService } from '../prisma/prisma.service';
-import { ScheduleQuery } from './dto/appointment.dto';
+import { addDays, clinicTime, toMinutes, toTime, weekdayOf } from '../common/clinic-time';
+import { Prisma } from '../generated/prisma/client';
+import { ClinicDb, PrismaService } from '../prisma/prisma.service';
+import { CreateAppointmentDto, ScheduleQuery, SlotsQuery } from './dto/appointment.dto';
+
+const SLOT_MINUTES = 15;
+
+const withPeople = {
+  patient: { select: { id: true, fullName: true, phone: true } },
+  type: { select: { id: true, name: true } },
+  doctor: { select: { id: true, fullName: true } },
+} as const;
 
 @Injectable()
 export class AppointmentsService {
@@ -21,12 +35,106 @@ export class AppointmentsService {
         startsAt: { gte: clinicTime(from), lt: clinicTime(to) },
       },
       orderBy: { startsAt: 'asc' },
-      include: {
-        patient: { select: { id: true, fullName: true, phone: true } },
-        type: { select: { id: true, name: true } },
-        doctor: { select: { id: true, fullName: true } },
-      },
+      include: withPeople,
     });
     return { from, to, appointments };
   }
+
+  async slots(clinicId: string, query: SlotsQuery) {
+    const db = this.prisma.forClinic(clinicId);
+    await findDoctor(db, query.doctorId);
+    const type = await findType(db, query.typeId);
+    return { slots: await freeSlots(db, query.doctorId, query.date, type.durationMinutes) };
+  }
+
+  /**
+   * UC-05. The EXCLUDE constraint on Appointment is the real guard against double booking: two
+   * administrators who pick the same slot at once both pass the checks here, and one gets 409.
+   */
+  async book(clinicId: string, dto: CreateAppointmentDto) {
+    const db = this.prisma.forClinic(clinicId);
+    await findDoctor(db, dto.doctorId);
+    const type = await findType(db, dto.typeId);
+    if (!(await db.patient.findFirst({ where: { id: dto.patientId } }))) {
+      throw new NotFoundException('Patient not found');
+    }
+    const start = toMinutes(dto.start);
+    const end = start + type.durationMinutes;
+    const hours = await db.doctorSchedule.findFirst({
+      where: { doctorId: dto.doctorId, weekday: weekdayOf(dto.date) },
+    });
+    if (start % SLOT_MINUTES || !hours || start < hours.startMinute || end > hours.endMinute) {
+      throw new BadRequestException('The start is not a slot of the doctor working hours');
+    }
+    const startsAt = clinicTime(dto.date, start);
+    if (startsAt <= new Date()) throw new BadRequestException('The start is in the past');
+
+    // No `include` here: with it a failed insert makes adapter-pg overlap queries (pg@9 rejects that).
+    try {
+      return await db.appointment.create({
+        data: {
+          clinicId,
+          patientId: dto.patientId,
+          doctorId: dto.doctorId,
+          typeId: type.id,
+          startsAt,
+          endsAt: clinicTime(dto.date, end),
+          note: dto.note?.trim() || null,
+        },
+      });
+    } catch (e) {
+      if (!isOverlap(e)) throw e;
+      // ПЗ 3.2: the client gets the fresh free slots to pick another one.
+      throw new ConflictException({
+        message: 'The doctor is already busy at this time',
+        slots: await freeSlots(db, dto.doctorId, dto.date, type.durationMinutes),
+      });
+    }
+  }
+}
+
+/** Starts ("HH:MM") on the 15-minute grid where the whole visit fits the working hours and nothing else. */
+async function freeSlots(db: ClinicDb, doctorId: string, date: string, duration: number) {
+  const hours = await db.doctorSchedule.findFirst({
+    where: { doctorId, weekday: weekdayOf(date) },
+  });
+  if (!hours) return [];
+  const busy = await db.appointment.findMany({
+    where: {
+      doctorId,
+      status: { not: 'CANCELLED' },
+      startsAt: { lt: clinicTime(date, hours.endMinute) },
+      endsAt: { gt: clinicTime(date, hours.startMinute) },
+    },
+    select: { startsAt: true, endsAt: true },
+  });
+  const now = new Date();
+  const slots: string[] = [];
+  for (let m = hours.startMinute; m + duration <= hours.endMinute; m += SLOT_MINUTES) {
+    const s = clinicTime(date, m);
+    const e = clinicTime(date, m + duration);
+    if (s > now && !busy.some((b) => b.startsAt < e && b.endsAt > s)) slots.push(toTime(m));
+  }
+  return slots;
+}
+
+async function findDoctor(db: ClinicDb, id: string) {
+  const doctor = await db.user.findFirst({ where: { id, role: 'DOCTOR', deletedAt: null } });
+  if (!doctor) throw new NotFoundException('Doctor not found');
+}
+
+/** Hidden types stay on old appointments but take no new ones. */
+async function findType(db: ClinicDb, id: string) {
+  const type = await db.appointmentType.findFirst({ where: { id, hidden: false } });
+  if (!type) throw new NotFoundException('Appointment type not found');
+  return type;
+}
+
+/** Postgres 23P01 from the Appointment_no_overlap constraint; Prisma 7 wraps it as P2039. */
+function isOverlap(e: unknown) {
+  return (
+    e instanceof Prisma.PrismaClientKnownRequestError &&
+    (e.meta as { driverAdapterError?: { cause?: { originalCode?: string } } })?.driverAdapterError
+      ?.cause?.originalCode === '23P01'
+  );
 }

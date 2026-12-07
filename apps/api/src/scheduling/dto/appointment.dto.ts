@@ -1,8 +1,12 @@
-import { IsIn, IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsIn, IsISO8601, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import { TIME_PATTERN } from '../../common/clinic-time';
+
+/** A Kyiv calendar day, YYYY-MM-DD. */
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export class ScheduleQuery {
-  /** A Kyiv calendar day; for the week view, any day of that week. */
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  /** For the week view, any day of that week. */
+  @Matches(DATE_PATTERN)
   @IsISO8601({ strict: true })
   date: string;
 
@@ -14,4 +18,30 @@ export class ScheduleQuery {
   @IsOptional()
   @IsUUID()
   doctorId?: string;
+}
+
+export class SlotsQuery {
+  @IsUUID()
+  doctorId: string;
+
+  @IsUUID()
+  typeId: string;
+
+  @Matches(DATE_PATTERN)
+  @IsISO8601({ strict: true })
+  date: string;
+}
+
+export class CreateAppointmentDto extends SlotsQuery {
+  @IsUUID()
+  patientId: string;
+
+  /** Kyiv wall-clock start, "HH:MM", one of the free slots. */
+  @Matches(TIME_PATTERN)
+  start: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
 }

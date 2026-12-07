@@ -1,8 +1,8 @@
-import { Controller, Get, Query } from '@nestjs/common';
-import { CurrentUser } from '../auth/decorators';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { CurrentUser, Roles } from '../auth/decorators';
 import type { SessionPayload } from '../auth/session';
 import { AppointmentsService } from './appointments.service';
-import { ScheduleQuery } from './dto/appointment.dto';
+import { CreateAppointmentDto, ScheduleQuery, SlotsQuery } from './dto/appointment.dto';
 
 @Controller('appointments')
 export class AppointmentsController {
@@ -11,5 +11,17 @@ export class AppointmentsController {
   @Get()
   schedule(@CurrentUser() session: SessionPayload, @Query() query: ScheduleQuery) {
     return this.appointments.schedule(session, query);
+  }
+
+  @Roles(['OWNER', 'ADMIN'])
+  @Get('slots')
+  slots(@CurrentUser() session: SessionPayload, @Query() query: SlotsQuery) {
+    return this.appointments.slots(session.clinicId, query);
+  }
+
+  @Roles(['OWNER', 'ADMIN'])
+  @Post()
+  book(@CurrentUser() session: SessionPayload, @Body() dto: CreateAppointmentDto) {
+    return this.appointments.book(session.clinicId, dto);
   }
 }
