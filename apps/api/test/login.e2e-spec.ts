@@ -1,32 +1,21 @@
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { setupApp } from '../src/setup';
+import { createTestApp, deleteClinics, registerClinic } from './helpers';
 
 describe('POST /api/auth/login and /logout', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let clinic: Awaited<ReturnType<typeof registerClinic>>;
   const email = `login-${Date.now()}@test.webdent`;
   const password = 'long-enough';
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    setupApp(app);
-    await app.init();
-    prisma = app.get(PrismaService);
-    await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ clinicName: 'Smile', fullName: 'Owner', email, password })
-      .expect(201);
+    app = await createTestApp();
+    clinic = await registerClinic(app, 'Smile', email);
   });
 
   afterAll(async () => {
-    const owner = await prisma.user.findUnique({ where: { email } });
-    if (owner) await prisma.clinic.delete({ where: { id: owner.clinicId } });
+    await deleteClinics(app, clinic.clinicId);
     await app.close();
   });
 
@@ -35,7 +24,7 @@ describe('POST /api/auth/login and /logout', () => {
       .post('/api/auth/login')
       .send({ email: email.toUpperCase(), password })
       .expect(200);
-    expect(res.body).toMatchObject({ role: 'OWNER', fullName: 'Owner' });
+    expect(res.body).toMatchObject({ role: 'OWNER', fullName: 'Smile Owner' });
 
     const cookie = String(res.headers['set-cookie']);
     expect(cookie).toMatch(/^session=.+; Max-Age=28800; .*HttpOnly; Secure; SameSite=Lax/);

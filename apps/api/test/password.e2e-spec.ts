@@ -1,43 +1,30 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { setupApp } from '../src/setup';
+import { cookieOf, createTestApp, deleteClinics, registerClinic } from './helpers';
 
 describe('POST /api/auth/password', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let clinic: Awaited<ReturnType<typeof registerClinic>>;
   const email = `password-${Date.now()}@test.webdent`;
   const password = 'long-enough';
 
-  const cookieOf = (res: request.Response) => String(res.headers['set-cookie']).split(';')[0];
   const login = (pwd: string) =>
     request(app.getHttpServer()).post('/api/auth/login').send({ email, password: pwd });
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    setupApp(app);
-    await app.init();
-    prisma = app.get(PrismaService);
-    await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ clinicName: 'Smile', fullName: 'Owner', email, password })
-      .expect(201);
+    app = await createTestApp();
+    clinic = await registerClinic(app, 'Smile', email);
   });
 
   afterAll(async () => {
-    const owner = await prisma.user.findUnique({ where: { email } });
-    if (owner) await prisma.clinic.delete({ where: { id: owner.clinicId } });
+    await deleteClinics(app, clinic.clinicId);
     await app.close();
   });
 
   it('rejects a wrong current password', async () => {
-    const cookie = cookieOf(await login(password));
     await request(app.getHttpServer())
       .post('/api/auth/password')
-      .set('Cookie', cookie)
+      .set('Cookie', clinic.cookie)
       .send({ currentPassword: 'wrong-password', newPassword: 'new-password' })
       .expect(403);
   });

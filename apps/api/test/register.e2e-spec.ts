@@ -1,27 +1,22 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { setupApp } from '../src/setup';
+import { createTestApp, deleteClinics, PASSWORD } from './helpers';
 
 describe('POST /api/auth/register', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   const email = `owner-${Date.now()}@test.webdent`;
-  const body = { clinicName: 'Smile', fullName: 'Owner', email, password: 'long-enough' };
+  const body = { clinicName: 'Smile', fullName: 'Owner', email, password: PASSWORD };
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    setupApp(app);
-    await app.init();
+    app = await createTestApp();
     prisma = app.get(PrismaService);
   });
 
   afterAll(async () => {
     const owner = await prisma.user.findUnique({ where: { email } });
-    if (owner) await prisma.clinic.delete({ where: { id: owner.clinicId } });
+    if (owner) await deleteClinics(app, owner.clinicId);
     await app.close();
   });
 

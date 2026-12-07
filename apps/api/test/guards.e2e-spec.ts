@@ -1,11 +1,9 @@
 import { Controller, Get, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
 import { Roles } from '../src/auth/decorators';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { setupApp } from '../src/setup';
+import { createTestApp, deleteClinics, registerClinic } from './helpers';
 
 @Controller('test-owner-only')
 class OwnerOnlyController {
@@ -19,33 +17,21 @@ class OwnerOnlyController {
 describe('global JWT and role guards', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  const email = `guards-${Date.now()}@test.webdent`;
+  let clinic: Awaited<ReturnType<typeof registerClinic>>;
+  let email: string;
   let ownerCookie: string;
 
   const sessionCookie = (payload: object) => `session=${app.get(JwtService).sign(payload)}`;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-      controllers: [OwnerOnlyController],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    setupApp(app);
-    await app.init();
+    app = await createTestApp([OwnerOnlyController]);
     prisma = app.get(PrismaService);
-    const http = app.getHttpServer();
-    const password = 'long-enough';
-    await request(http)
-      .post('/api/auth/register')
-      .send({ clinicName: 'Smile', fullName: 'Owner', email, password })
-      .expect(201);
-    const login = await request(http).post('/api/auth/login').send({ email, password });
-    ownerCookie = String(login.headers['set-cookie']).split(';')[0];
+    clinic = await registerClinic(app, 'Guards');
+    ({ email, cookie: ownerCookie } = clinic);
   });
 
   afterAll(async () => {
-    const owner = await prisma.user.findUnique({ where: { email } });
-    if (owner) await prisma.clinic.delete({ where: { id: owner.clinicId } });
+    await deleteClinics(app, clinic.clinicId);
     await app.close();
   });
 
@@ -63,7 +49,9 @@ describe('global JWT and role guards', () => {
       .get('/api/auth/me')
       .set('Cookie', ownerCookie)
       .expect(200)
-      .expect((res) => expect(res.body).toMatchObject({ role: 'OWNER', fullName: 'Owner' })));
+      .expect((res) =>
+        expect(res.body).toMatchObject({ role: 'OWNER', fullName: 'Guards Owner' }),
+      ));
 
   it('lets only the listed roles through @Roles', async () => {
     const http = app.getHttpServer();
