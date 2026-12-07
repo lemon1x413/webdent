@@ -13,7 +13,7 @@ describe('isolation between clinics', () => {
   let app: INestApplication;
   let a: Awaited<ReturnType<typeof registerClinic>>;
   let b: Awaited<ReturnType<typeof registerClinic>>;
-  const rowsOfA = { patient: '', doctor: '', type: '' };
+  const rowsOfA = { patient: '', doctor: '', type: '', owner: '' };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -24,6 +24,7 @@ describe('isolation between clinics', () => {
     const db = app.get(PrismaService).forClinic(a.clinicId);
     rowsOfA.patient = (await db.patient.findFirstOrThrow()).id;
     rowsOfA.type = (await db.appointmentType.findFirstOrThrow()).id;
+    rowsOfA.owner = (await db.user.findFirstOrThrow()).id;
     const doctor = await request(app.getHttpServer())
       .post('/api/staff')
       .set('Cookie', a.cookie)
@@ -75,6 +76,15 @@ describe('isolation between clinics', () => {
       res.body.map((row: { fullName?: string; name?: string }) => row.fullName ?? row.name),
     ).toEqual([onlyName]);
     expect(JSON.stringify(res.body)).not.toContain(a.clinicId);
+  });
+
+  it("shows no appointments of clinic A in the schedule, even with A's doctor id", async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/appointments')
+      .query({ date: '2026-12-10', doctorId: rowsOfA.owner })
+      .set('Cookie', b.cookie)
+      .expect(200);
+    expect(res.body.appointments).toEqual([]);
   });
 
   it('ignores a clinicId sent in the body', async () => {
