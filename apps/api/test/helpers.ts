@@ -39,3 +39,27 @@ export async function registerClinic(app: INestApplication, name: string) {
 export async function deleteClinics(app: INestApplication, ...clinicIds: string[]) {
   await app.get(PrismaService).clinic.deleteMany({ where: { id: { in: clinicIds } } });
 }
+
+// Emails are read back from Mailpit (docker compose locally, a service container in CI).
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+
+export async function mailsTo(to: string): Promise<{ ID: string }[]> {
+  const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`);
+  return ((await res.json()) as { messages: { ID: string }[] }).messages;
+}
+
+/**
+ * The token from the `<page>?token=` link in the latest email to `to`. Some emails are sent after
+ * the response, so it waits until `count` emails have arrived.
+ */
+export async function tokenSentTo(to: string, page: string, count: number) {
+  let mails = await mailsTo(to);
+  for (let i = 0; mails.length < count && i < 50; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    mails = await mailsTo(to);
+  }
+  expect(mails).toHaveLength(count);
+  const res = await fetch(`${MAILPIT}/api/v1/message/${mails[0].ID}`);
+  const { Text } = (await res.json()) as { Text: string };
+  return new RegExp(`${page}\\?token=([\\w-]+)`).exec(Text)![1];
+}

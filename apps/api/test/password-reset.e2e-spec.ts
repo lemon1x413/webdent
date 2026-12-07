@@ -4,28 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { setupApp } from '../src/setup';
-
-// Emails are read back from Mailpit (docker compose locally, a service container in CI).
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025';
-
-async function mailsTo(to: string): Promise<{ ID: string }[]> {
-  const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`);
-  return ((await res.json()) as { messages: { ID: string }[] }).messages;
-}
-
-/** The email is sent after the response, so wait for the expected number of emails. */
-async function resetTokenSentTo(to: string, count: number) {
-  let mails = await mailsTo(to);
-  for (let i = 0; mails.length < count && i < 50; i++) {
-    await new Promise((r) => setTimeout(r, 100));
-    mails = await mailsTo(to);
-  }
-  expect(mails).toHaveLength(count);
-  const latest = mails[0];
-  const res = await fetch(`${MAILPIT}/api/v1/message/${latest.ID}`);
-  const { Text } = (await res.json()) as { Text: string };
-  return /reset-password\?token=([\w-]+)/.exec(Text)![1];
-}
+import { mailsTo, tokenSentTo } from './helpers';
 
 describe('password reset by email', () => {
   let app: INestApplication;
@@ -68,7 +47,7 @@ describe('password reset by email', () => {
     const oldCookie = String(login.headers['set-cookie']).split(';')[0];
 
     await requestReset();
-    const token = await resetTokenSentTo(email, 1);
+    const token = await tokenSentTo(email, 'reset-password', 1);
     const confirm = { token, newPassword: 'new-password' };
 
     await request(http).post('/api/auth/password-reset/confirm').send(confirm).expect(204);
@@ -82,9 +61,9 @@ describe('password reset by email', () => {
 
   it('keeps only the newest link working', async () => {
     await requestReset();
-    const older = await resetTokenSentTo(email, 2);
+    const older = await tokenSentTo(email, 'reset-password', 2);
     await requestReset();
-    const newest = await resetTokenSentTo(email, 3);
+    const newest = await tokenSentTo(email, 'reset-password', 3);
     const confirm = (token: string) =>
       request(app.getHttpServer())
         .post('/api/auth/password-reset/confirm')
@@ -107,7 +86,7 @@ describe('password reset by email', () => {
       data: { expiresAt: new Date(Date.now() - 1000) },
     });
     await requestReset();
-    const token = await resetTokenSentTo(email, 4);
+    const token = await tokenSentTo(email, 'reset-password', 4);
     await prisma.oneTimeToken.updateMany({
       where: { user: { email }, usedAt: null },
       data: { expiresAt: new Date(Date.now() - 1000) },

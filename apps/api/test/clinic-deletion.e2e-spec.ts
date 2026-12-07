@@ -1,7 +1,14 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { createTestApp, deleteClinics, login, PASSWORD, registerClinic } from './helpers';
+import {
+  createTestApp,
+  deleteClinics,
+  login,
+  PASSWORD,
+  registerClinic,
+  tokenSentTo,
+} from './helpers';
 
 describe('POST /api/clinic/deletion', () => {
   let app: INestApplication;
@@ -59,4 +66,25 @@ describe('POST /api/clinic/deletion', () => {
       .send({ email: adminEmail, password: PASSWORD })
       .expect(403);
   });
+
+  it('cancels the deletion once through the emailed link and lets staff sign in again', async () => {
+    const token = await tokenSentTo(clinic.email, 'cancel-deletion', 1);
+    const cancel = () =>
+      request(app.getHttpServer()).post('/api/clinic/deletion/cancel').send({ token });
+    await cancel().expect(204);
+    await cancel().expect(400);
+
+    const row = await app.get(PrismaService).clinic.findUniqueOrThrow({
+      where: { id: clinic.clinicId },
+    });
+    expect(row).toMatchObject({ status: 'ACTIVE', deleteAfter: null });
+    await login(app, adminEmail);
+    await login(app, clinic.email);
+  });
+
+  it('rejects an unknown cancel link', () =>
+    request(app.getHttpServer())
+      .post('/api/clinic/deletion/cancel')
+      .send({ token: 'made-up' })
+      .expect(400));
 });

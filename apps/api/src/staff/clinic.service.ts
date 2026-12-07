@@ -1,11 +1,21 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ZipArchive } from 'archiver';
 import { existsSync } from 'node:fs';
 import type { Writable } from 'node:stream';
+import { hashToken, newToken } from '../auth/one-time-token';
 import { verifyPassword } from '../auth/password';
 import type { SessionPayload } from '../auth/session';
+import { requiredEnv } from '../env';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { imagePath } from '../uploads';
+import { CancelDeletionDto } from './dto/cancel-deletion.dto';
 import { DeleteClinicDto } from './dto/delete-clinic.dto';
 
 export const DELETION_GRACE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -16,7 +26,12 @@ const EXTENSIONS: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': 
 export class ClinicService {
   private readonly logger = new Logger(ClinicService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly webUrl = requiredEnv('WEB_URL');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+  ) {}
 
   /** FR-7: streams a ZIP with clinic.json and every image, so the clinic can take its data away. */
   async export(clinicId: string, out: Writable) {
@@ -83,7 +98,30 @@ export class ClinicService {
     if (!confirmed) throw new ForbiddenException('Password or clinic name is incorrect');
 
     const deleteAfter = new Date(Date.now() + DELETION_GRACE_MS);
+    const { token, tokenHash } = newToken();
+    // Sent first: without the cancel link the owner could not take the decision back.
+    try {
+      await this.mail.send(
+        owner.email,
+        `Клініку «${owner.clinic.name}» буде видалено`,
+        `Клініку «${owner.clinic.name}» та всі її дані буде остаточно видалено ` +
+          `${deleteAfter.toLocaleDateString('uk-UA')}. До цього вхід до системи заблоковано.
+
+` +
+          `Щоб скасувати видалення, перейдіть за посиланням:
+` +
+          `${this.webUrl}/cancel-deletion?token=${token}`,
+      );
+    } catch (e) {
+      this.logger.error(`Deletion email for clinic ${owner.clinicId} failed`, e);
+      throw new ServiceUnavailableException(
+        'Could not send the confirmation email, try again later',
+      );
+    }
     await this.prisma.$transaction([
+      this.prisma.oneTimeToken.create({
+        data: { userId: owner.id, purpose: 'CANCEL_DELETION', tokenHash, expiresAt: deleteAfter },
+      }),
       this.prisma.clinic.update({
         where: { id: owner.clinicId },
         data: { status: 'PENDING_DELETION', deleteAfter },
@@ -94,5 +132,28 @@ export class ClinicService {
       }),
     ]);
     return { deleteAfter };
+  }
+
+  /** Restores the clinic; staff sign in again as before. */
+  async cancelDeletion(dto: CancelDeletionDto) {
+    await this.prisma.$transaction(async (tx) => {
+      const token = await tx.oneTimeToken.findUnique({
+        where: { tokenHash: hashToken(dto.token) },
+        include: { user: true },
+      });
+      const used =
+        token?.purpose === 'CANCEL_DELETION' &&
+        (await tx.oneTimeToken.updateMany({
+          where: { id: token.id, usedAt: null, expiresAt: { gt: new Date() } },
+          data: { usedAt: new Date() },
+        }));
+      if (!token || !used || used.count !== 1) {
+        throw new BadRequestException('The link is invalid or has expired');
+      }
+      await tx.clinic.update({
+        where: { id: token.user.clinicId, status: 'PENDING_DELETION' },
+        data: { status: 'ACTIVE', deleteAfter: null },
+      });
+    });
   }
 }
