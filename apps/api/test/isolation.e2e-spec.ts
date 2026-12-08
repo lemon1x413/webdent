@@ -8,6 +8,7 @@ import {
   deleteClinics,
   login,
   PASSWORD,
+  PNG,
   registerClinic,
   seedClinicData,
 } from './helpers';
@@ -177,6 +178,11 @@ describe('isolation between clinics', () => {
       .send({ toothChart: {}, services: [] })
       .expect(404);
     await http.post(`/api/visits/${rowsOfA.visit}/complete`).set('Cookie', cookie).expect(404);
+    await http
+      .post(`/api/visits/${rowsOfA.visit}/images`)
+      .set('Cookie', cookie)
+      .attach('file', PNG, 'x.png')
+      .expect(404);
   });
 
   it('ignores a clinicId sent in the body', async () => {
