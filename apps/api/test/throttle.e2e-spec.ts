@@ -30,6 +30,14 @@ describe('rate limits on sign-in', () => {
     await login('203.0.113.2', password).expect(200);
   });
 
+  it('does not count successful logins, so signing in and out often never locks anyone out', async () => {
+    for (let i = 0; i < 8; i++) await login('203.0.113.4', password).expect(200);
+    for (let i = 0; i < 4; i++) await login('203.0.113.4', 'wrong-password').expect(401);
+    await login('203.0.113.4', password).expect(200);
+    for (let i = 0; i < 5; i++) await login('203.0.113.4', 'wrong-password').expect(401);
+    await login('203.0.113.4', password).expect(429);
+  });
+
   it('limits all requests from one IP to 30 a minute', async () => {
     for (let i = 0; i < 30; i++) {
       await login('203.0.113.3', 'wrong-password', `user${i}@test.webdent`).expect(401);

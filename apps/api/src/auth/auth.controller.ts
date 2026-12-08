@@ -1,16 +1,19 @@
-import { Body, Controller, Get, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
-import type { Response } from 'express';
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { CurrentUser, Public } from './decorators';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RequestPasswordResetDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { RegisterDto } from './dto/register.dto';
+import { LoginAttempts } from './login-attempts';
 import { SESSION_COOKIE, type SessionPayload, sessionCookieOptions, setSession } from './session';
 
 @Controller('auth')
 export class AuthController {
+  private readonly attempts = new LoginAttempts();
+
   constructor(private readonly auth: AuthService) {}
 
   @Public()
@@ -23,9 +26,18 @@ export class AuthController {
   @Public()
   @Post('login')
   @UseGuards(ThrottlerGuard)
+  // The per-account throttler counts every request; LoginAttempts counts only failures.
+  @SkipThrottle({ account: true })
   @HttpCode(200)
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const key = `${req.ip}:${dto.email.toLowerCase()}`;
+    this.attempts.begin(key);
     const { token, user } = await this.auth.login(dto);
+    this.attempts.succeed(key);
     setSession(res, token);
     return user;
   }
