@@ -73,6 +73,8 @@ describe('isolation between clinics', () => {
     ['GET', () => `/api/visits/${rowsOfA.visit}`],
     ['GET', () => `/api/patients/${rowsOfA.patient}/history`],
     ['GET', () => `/api/images/${rowsOfA.image}`],
+    ['PATCH', () => `/api/price-list/${rowsOfA.service}`],
+    ['DELETE', () => `/api/price-list/${rowsOfA.service}`],
   ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
     const http = request(app.getHttpServer());
     const send = {
@@ -106,6 +108,7 @@ describe('isolation between clinics', () => {
     ['/api/patients', 'Patient'],
     ['/api/staff', 'ClinicB Owner'],
     ['/api/appointment-types', 'Treatment'],
+    ['/api/price-list', 'Filling'],
   ])('lists from %s only rows of the own clinic', async (url, onlyName) => {
     const res = await request(app.getHttpServer()).get(url).set('Cookie', b.cookie).expect(200);
     expect(
