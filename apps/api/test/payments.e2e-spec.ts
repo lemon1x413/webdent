@@ -3,7 +3,7 @@ import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp, deleteClinics, login, PASSWORD, registerClinic } from './helpers';
 
-describe('POST /api/payments', () => {
+describe('payments, their history and unpaid visits', () => {
   let app: INestApplication;
   let clinic: Awaited<ReturnType<typeof registerClinic>>;
   const cookies = { admin: '', doctor: '' };
@@ -97,5 +97,42 @@ describe('POST /api/payments', () => {
       .get(PrismaService)
       .visit.findUniqueOrThrow({ where: { id: open.id } });
     expect(paymentStatus).toBe('UNPAID');
+  });
+
+  it('lists completed unpaid visits, oldest first', async () => {
+    const waiting = await visit();
+    const res = await request(app.getHttpServer())
+      .get('/api/invoices')
+      .set('Cookie', cookies.admin)
+      .expect(200);
+    const ids = res.body.map((v: { id: string }) => v.id);
+    expect(ids).toContain(waiting.id);
+    expect(res.body.at(-1)).toMatchObject({
+      id: waiting.id,
+      total: '2799.5',
+      appointment: { patient: { fullName: 'Patient' }, doctor: { fullName: 'DOCTOR' } },
+    });
+    // Paid visits and visits in progress are not waiting for payment.
+    const all = await app.get(PrismaService).visit.findMany({
+      where: { clinicId: clinic.clinicId, OR: [{ paymentStatus: 'PAID' }, { completedAt: null }] },
+    });
+    expect(all.length).toBeGreaterThan(0);
+    for (const v of all) expect(ids).not.toContain(v.id);
+  });
+
+  it('shows the payments of a period with the patient and who took the money', async () => {
+    const history = (query: object = {}, cookie = cookies.admin) =>
+      request(app.getHttpServer()).get('/api/payments').query(query).set('Cookie', cookie);
+
+    const recent = await history().expect(200);
+    expect(recent.body).toHaveLength(2);
+    expect(recent.body[0]).toMatchObject({
+      receivedBy: { fullName: 'ADMIN' },
+      visit: { appointment: { patient: { fullName: 'Patient' } } },
+    });
+    await history({ from: '2020-01-01', to: '2020-01-31' }).expect(200, []);
+    await history({ from: '2026-12-10', to: '2026-12-01' }).expect(400);
+    await history({ from: '2026-02-30' }).expect(400);
+    await history({}, cookies.doctor).expect(403);
   });
 });

@@ -6,11 +6,32 @@ import {
 } from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreatePaymentDto } from './dto/payment.dto';
+import { addDays, clinicTime, clinicToday } from '../common/clinic-time';
+import { CreatePaymentDto, PaymentHistoryQuery } from './dto/payment.dto';
 
 @Injectable()
 export class PaymentsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** FR-20: payments of a period, newest first, with the patient and who took the money. */
+  history(clinicId: string, query: PaymentHistoryQuery) {
+    const to = query.to ?? clinicToday();
+    const from = query.from ?? addDays(to, -29);
+    if (from > to) throw new BadRequestException('from must not be after to');
+    return this.prisma.forClinic(clinicId).payment.findMany({
+      where: { paidAt: { gte: clinicTime(from), lt: clinicTime(addDays(to, 1)) } },
+      orderBy: { paidAt: 'desc' },
+      include: {
+        receivedBy: { select: { id: true, fullName: true } },
+        visit: {
+          select: {
+            id: true,
+            appointment: { select: { patient: { select: { id: true, fullName: true } } } },
+          },
+        },
+      },
+    });
+  }
 
   /**
    * UC-10, A11: the payment and the PAID status are written in one transaction. The amount is the

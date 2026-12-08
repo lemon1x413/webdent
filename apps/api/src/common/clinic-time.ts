@@ -41,3 +41,8 @@ export const addDays = (date: string, days: number) =>
 
 /** ISO weekday of `date`: 1 is Monday, 7 is Sunday, as in DoctorSchedule.weekday. */
 export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
+
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TIME_ZONE });
+
+/** Today's date (YYYY-MM-DD) on the clinic clock, which runs up to 3 hours ahead of UTC. */
+export const clinicToday = (now = new Date()) => dayFormat.format(now);

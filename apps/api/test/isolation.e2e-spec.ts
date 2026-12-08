@@ -226,6 +226,14 @@ describe('isolation between clinics', () => {
       .expect(200);
   });
 
+  it('shows clinic B only its own payments', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/payments')
+      .set('Cookie', b.cookie)
+      .expect(200);
+    expect(res.body.map((p: { clinicId: string }) => p.clinicId)).toEqual([b.clinicId]);
+  });
+
   it("does not let clinic B pay for clinic A's visit", async () => {
     await request(app.getHttpServer())
       .post('/api/payments')

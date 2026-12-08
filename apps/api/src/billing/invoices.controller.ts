@@ -8,6 +8,11 @@ import { InvoicesService } from './invoices.service';
 export class InvoicesController {
   constructor(private readonly invoices: InvoicesService) {}
 
+  @Get()
+  unpaid(@CurrentUser() session: SessionPayload) {
+    return this.invoices.unpaid(session.clinicId);
+  }
+
   @Get(':visitId')
   get(@CurrentUser() session: SessionPayload, @Param('visitId', ParseUUIDPipe) visitId: string) {
     return this.invoices.get(session.clinicId, visitId);

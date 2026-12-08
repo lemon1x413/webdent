@@ -1,4 +1,4 @@
-import { addDays, clinicTime, weekdayOf } from './clinic-time';
+import { addDays, clinicTime, clinicToday, weekdayOf } from './clinic-time';
 
 describe('clinicTime', () => {
   it('turns Kyiv wall-clock time into UTC in winter and summer', () => {
@@ -21,5 +21,12 @@ describe('addDays and weekdayOf', () => {
     expect(addDays('2026-12-28', 7)).toBe('2027-01-04');
     expect(weekdayOf('2026-12-07')).toBe(1);
     expect(weekdayOf('2026-12-13')).toBe(7);
+  });
+});
+
+describe('clinicToday', () => {
+  it('is already tomorrow in Kyiv late in the UTC evening', () => {
+    expect(clinicToday(new Date('2026-12-08T22:30:00Z'))).toBe('2026-12-09');
+    expect(clinicToday(new Date('2026-07-08T20:59:00Z'))).toBe('2026-07-08');
   });
 });
