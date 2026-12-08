@@ -1,0 +1,71 @@
+'use client';
+
+import { LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { type ReactNode, useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { ROLE_NAMES, SECTIONS, SessionContext, type User, canOpen } from '@/lib/session';
+import styles from './app.module.css';
+
+/**
+ * Frame of every signed-in page. The session cookie is httpOnly, so the only way to know who is
+ * signed in is to ask the API; without a session the user goes to /login.
+ */
+export default function AppLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const path = usePathname();
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    // api() itself sends a 401 to /login?next=…; the rest is a network failure.
+    api<User>('/auth/me').then(setUser, () => router.replace('/login'));
+  }, [router]);
+
+  async function logout() {
+    await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    router.replace('/login');
+  }
+
+  if (!user) return null;
+
+  return (
+    <SessionContext value={user}>
+      <div className={styles.shell}>
+        <nav className={styles.sidebar} aria-label="Розділи">
+          <Link href="/" className={styles.brand}>
+            WebDent
+          </Link>
+          <ul>
+            {SECTIONS.filter((s) => s.roles.includes(user.role)).map(
+              ({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className={styles.link}
+                    aria-current={path.startsWith(href) ? 'page' : undefined}
+                  >
+                    <Icon size={18} aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              ),
+            )}
+          </ul>
+          <div className={styles.user}>
+            <span className={styles.name}>{user.fullName}</span>
+            <span className={styles.role}>{ROLE_NAMES[user.role]}</span>
+            <button className={styles.logout} onClick={logout}>
+              <LogOut size={16} aria-hidden />
+              Вийти
+            </button>
+          </div>
+        </nav>
+        <main className={styles.main}>
+          {/* The API refuses the data anyway; this only spares a page full of errors. */}
+          {canOpen(user.role, path) ? children : <p>Цей розділ недоступний для вашої ролі.</p>}
+        </main>
+      </div>
+    </SessionContext>
+  );
+}

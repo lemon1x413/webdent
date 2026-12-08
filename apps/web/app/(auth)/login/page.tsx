@@ -1,69 +1,16 @@
-'use client';
+import { LoginForm } from './LoginForm';
 
-import { Lock, Mail } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
-import { Field } from '@/components/Field';
-import { ApiError, api } from '@/lib/api';
-import styles from '../auth.module.css';
+/** Only a path on this site, so ?next= cannot send the user to another site after login. */
+function safeNext(next: string | undefined) {
+  return next?.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
+}
 
-export default function LoginPage() {
-  const router = useRouter();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError('');
-    try {
-      await api('/auth/login', {
-        body: { email: form.get('email'), password: form.get('password') },
-      });
-      router.replace('/');
-    } catch (e) {
-      setError((e as ApiError).message);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <form className={styles.form} onSubmit={submit}>
-        <Field
-          label="Електронна пошта"
-          icon={Mail}
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="name@clinic.ua"
-          required
-        />
-        <Field
-          label="Пароль"
-          icon={Lock}
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-        <Link className={styles.forgot} href="/forgot-password">
-          Забули пароль?
-        </Link>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className={`primary ${styles.submit}`} disabled={busy}>
-          {busy ? 'Вхід…' : 'Увійти'}
-        </button>
-      </form>
-      <p className={styles.switch}>
-        Ще не користуєтеся WebDent? <Link href="/register">Зареєструвати клініку</Link>
-      </p>
-    </>
-  );
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const { next } = await searchParams;
+  const target = typeof next === 'string' ? next : undefined;
+  return <LoginForm next={safeNext(target)} expired={target !== undefined} />;
 }

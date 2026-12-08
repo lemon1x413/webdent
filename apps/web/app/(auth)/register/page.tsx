@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { Field } from '@/components/Field';
 import { ApiError, api } from '@/lib/api';
+import { useRedirectIfSignedIn } from '@/lib/session';
 import styles from '../auth.module.css';
 
 /** FR-2 / UC-1: the clinic and its owner account are created together. */
 export default function RegisterPage() {
   const router = useRouter();
+  useRedirectIfSignedIn('/');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
