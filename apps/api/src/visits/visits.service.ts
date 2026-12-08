@@ -49,6 +49,31 @@ export class VisitsService {
     return visit;
   }
 
+  /** FR-14, UC-09: the visits of a patient from the first one, with images; empty for a new patient. */
+  async history(clinicId: string, patientId: string) {
+    const db = this.prisma.forClinic(clinicId);
+    if (!(await db.patient.findFirst({ where: { id: patientId } }))) throw new NotFoundException();
+    return db.visit.findMany({
+      where: { appointment: { patientId } },
+      orderBy: { appointment: { startsAt: 'asc' } },
+      include: {
+        services: { orderBy: { name: 'asc' } },
+        images: {
+          select: { id: true, mimeType: true, size: true, comment: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+        },
+        appointment: {
+          select: {
+            startsAt: true,
+            endsAt: true,
+            doctor: { select: { id: true, fullName: true } },
+            type: { select: { id: true, name: true } },
+          },
+        },
+      },
+    });
+  }
+
   /**
    * FR-15. A service keeps the name and price it had when it was first added to this visit, so a
    * later change of the price list does not change the bill.

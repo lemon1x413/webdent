@@ -59,6 +59,7 @@ describe('isolation between clinics', () => {
     ['PATCH', () => `/api/appointments/${rowsOfA.appointment}`],
     ['POST', () => `/api/appointments/${rowsOfA.appointment}/cancel`],
     ['GET', () => `/api/visits/${rowsOfA.visit}`],
+    ['GET', () => `/api/patients/${rowsOfA.patient}/history`],
   ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
     const http = request(app.getHttpServer());
     const send = {
