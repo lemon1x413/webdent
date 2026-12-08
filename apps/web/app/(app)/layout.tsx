@@ -4,7 +4,7 @@ import { LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
 import { ROLE_NAMES, SECTIONS, SessionContext, type User, canOpen } from '@/lib/session';
 import styles from './app.module.css';
 
@@ -16,18 +16,24 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const [user, setUser] = useState<User | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    // api() itself sends a 401 to /login?next=…; the rest is a network failure.
-    api<User>('/auth/me').then(setUser, () => router.replace('/login'));
-  }, [router]);
+    // api() itself sends a 401 to /login?next=…; anything else means the server is unreachable.
+    api<User>('/auth/me').then(setUser, (e: ApiError) => setError(e.message));
+  }, []);
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
     router.replace('/login');
   }
 
-  if (!user) return null;
+  if (!user)
+    return error ? (
+      <p className={`error ${styles.down}`} role="alert">
+        {error}
+      </p>
+    ) : null;
 
   return (
     <SessionContext value={user}>
