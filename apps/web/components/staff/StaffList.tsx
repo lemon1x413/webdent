@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { STAFF_PAGES, type Staff, type StaffRole } from './staff';
-import styles from './staff.module.css';
+import styles from '../page.module.css';
 
 /** Figma «Owner Admins» / «Admin Doctors»: search by name, add, edit. */
 export function StaffList({ role }: { role: StaffRole }) {
@@ -37,7 +37,7 @@ export function StaffList({ role }: { role: StaffRole }) {
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
-        <Link className={`button primary ${styles.add}`} href={`${page.base}/new`}>
+        <Link className="button primary" href={`${page.base}/new`}>
           <Plus size={18} aria-hidden />
           {page.add}
         </Link>

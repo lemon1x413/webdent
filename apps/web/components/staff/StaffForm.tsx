@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { STAFF_PAGES, type Staff, type StaffRole } from './staff';
-import styles from './staff.module.css';
+import styles from '../page.module.css';
 import { WorkingHours } from './WorkingHours';
 
 const PHONE_INPUT = String.raw`\+?[\d \(\)\-]{10,20}`;
