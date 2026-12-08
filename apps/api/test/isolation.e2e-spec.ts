@@ -20,7 +20,7 @@ describe('isolation between clinics', () => {
   let app: INestApplication;
   let a: Awaited<ReturnType<typeof registerClinic>>;
   let b: Awaited<ReturnType<typeof registerClinic>>;
-  const rowsOfA = { patient: '', doctor: '', type: '', owner: '', appointment: '' };
+  const rowsOfA = { patient: '', doctor: '', type: '', owner: '', appointment: '', visit: '' };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -33,6 +33,7 @@ describe('isolation between clinics', () => {
     rowsOfA.type = (await db.appointmentType.findFirstOrThrow()).id;
     rowsOfA.owner = (await db.user.findFirstOrThrow()).id;
     rowsOfA.appointment = (await db.appointment.findFirstOrThrow()).id;
+    rowsOfA.visit = (await db.visit.findFirstOrThrow()).id;
     const doctor = await request(app.getHttpServer())
       .post('/api/staff')
       .set('Cookie', a.cookie)
@@ -57,6 +58,7 @@ describe('isolation between clinics', () => {
     ['PATCH', () => `/api/appointment-types/${rowsOfA.type}`],
     ['PATCH', () => `/api/appointments/${rowsOfA.appointment}`],
     ['POST', () => `/api/appointments/${rowsOfA.appointment}/cancel`],
+    ['GET', () => `/api/visits/${rowsOfA.visit}`],
   ])('%s %s of clinic A answers 404 to clinic B', async (method, url) => {
     const http = request(app.getHttpServer());
     const send = {
@@ -149,7 +151,7 @@ describe('isolation between clinics', () => {
     expect(await prisma.appointment.count({ where: { clinicId: b.clinicId } })).toBe(1); // the seeded one
   });
 
-  it("does not let a doctor of clinic B start or mark clinic A's appointments", async () => {
+  it('does not let a doctor of clinic B reach the appointments and visits of clinic A', async () => {
     const http = request(app.getHttpServer());
     const email = `doc2-${b.email}`;
     await http
@@ -167,6 +169,13 @@ describe('isolation between clinics', () => {
       .post(`/api/appointments/${rowsOfA.appointment}/no-show`)
       .set('Cookie', cookie)
       .expect(404);
+    await http.get(`/api/visits/${rowsOfA.visit}`).set('Cookie', cookie).expect(404);
+    await http
+      .put(`/api/visits/${rowsOfA.visit}`)
+      .set('Cookie', cookie)
+      .send({ toothChart: {}, services: [] })
+      .expect(404);
+    await http.post(`/api/visits/${rowsOfA.visit}/complete`).set('Cookie', cookie).expect(404);
   });
 
   it('ignores a clinicId sent in the body', async () => {

@@ -1,7 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
-import { PrismaService } from '../prisma/prisma.service';
+import { ClinicDb, PrismaService } from '../prisma/prisma.service';
 import { lockAppointment } from '../scheduling/lock-appointment';
+import { SaveVisitDto } from './dto/visit.dto';
+import { checkToothChart } from './tooth-chart';
+
+type Tx = Pick<ClinicDb, '$queryRaw' | 'appointment' | 'visit'>;
 
 @Injectable()
 export class VisitsService {
@@ -20,4 +29,86 @@ export class VisitsService {
       return tx.visit.create({ data: { clinicId: session.clinicId, appointmentId } });
     });
   }
+
+  /** Every doctor of the clinic reads visits (UC-09); the administrator needs them for the invoice. */
+  async get(clinicId: string, id: string) {
+    const visit = await this.prisma.forClinic(clinicId).visit.findFirst({
+      where: { id },
+      include: {
+        services: { orderBy: { name: 'asc' } },
+        appointment: {
+          include: {
+            patient: { select: { id: true, fullName: true } },
+            doctor: { select: { id: true, fullName: true } },
+            type: { select: { id: true, name: true } },
+          },
+        },
+      },
+    });
+    if (!visit) throw new NotFoundException();
+    return visit;
+  }
+
+  /**
+   * FR-15. A service keeps the name and price it had when it was first added to this visit, so a
+   * later change of the price list does not change the bill.
+   */
+  async save(session: SessionPayload, id: string, dto: SaveVisitDto) {
+    checkToothChart(dto.toothChart);
+    const ids = dto.services.map((s) => s.serviceId);
+    if (new Set(ids).size !== ids.length) {
+      throw new BadRequestException('Each service can appear only once; use the quantity');
+    }
+    const db = this.prisma.forClinic(session.clinicId);
+    await db.$transaction(async (tx) => {
+      const visit = await lockOwnVisit(tx, session, id);
+      if (visit.completedAt) throw new BadRequestException('A completed visit cannot be changed');
+
+      const old = await tx.visitService.findMany({ where: { visitId: id } });
+      const priced = new Map(old.map((s) => [s.serviceId, { name: s.name, price: s.price }]));
+      const added = ids.filter((serviceId) => !priced.has(serviceId));
+      const services = await tx.service.findMany({ where: { id: { in: added }, hidden: false } });
+      if (services.length !== added.length) throw new NotFoundException('Service not found');
+      for (const s of services) priced.set(s.id, { name: s.name, price: s.price });
+
+      await tx.visitService.deleteMany({ where: { visitId: id } });
+      await tx.visitService.createMany({
+        data: dto.services.map((s) => ({
+          visitId: id,
+          serviceId: s.serviceId,
+          quantity: s.quantity,
+          ...priced.get(s.serviceId)!,
+        })),
+      });
+      await tx.visit.update({
+        where: { id },
+        data: { toothChart: dto.toothChart, diagnosis: dto.diagnosis?.trim() || null },
+      });
+    });
+    return this.get(session.clinicId, id);
+  }
+
+  /** UC-08: the doctor ends the visit; it goes to the administrator for payment. */
+  async complete(session: SessionPayload, id: string) {
+    const db = this.prisma.forClinic(session.clinicId);
+    await db.$transaction(async (tx) => {
+      const visit = await lockOwnVisit(tx, session, id);
+      if (visit.completedAt) return;
+      await tx.visit.update({ where: { id }, data: { completedAt: new Date() } });
+      await tx.appointment.update({
+        where: { id: visit.appointmentId },
+        data: { status: 'COMPLETED' },
+      });
+    });
+    return this.get(session.clinicId, id);
+  }
+}
+
+/** Only the doctor of the appointment writes the visit; the lock orders saves and completion. */
+async function lockOwnVisit(tx: Tx, session: SessionPayload, id: string) {
+  const found = await tx.visit.findFirst({ where: { id } });
+  if (!found) throw new NotFoundException();
+  const appointment = await lockAppointment(tx, session.clinicId, found.appointmentId);
+  if (appointment?.doctorId !== session.sub) throw new ForbiddenException();
+  return appointment.visit!;
 }

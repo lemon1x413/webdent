@@ -3,7 +3,7 @@ import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp, deleteClinics, login, PASSWORD, registerClinic } from './helpers';
 
-describe('starting visits and marking no-shows', () => {
+describe('visits: start, no-show, save and complete', () => {
   let app: INestApplication;
   let clinic: Awaited<ReturnType<typeof registerClinic>>;
   const doctors: { id: string; cookie: string }[] = [];
@@ -98,6 +98,101 @@ describe('starting visits and marking no-shows', () => {
 
     const future = await appointment(1000);
     await noShow(future.id).expect(400);
+  });
+
+  describe('saving and completing', () => {
+    let visitId: string;
+    const services: Record<'filling' | 'xray' | 'hidden', string> = {
+      filling: '',
+      xray: '',
+      hidden: '',
+    };
+    const save = (body: object, cookie = doctors[0].cookie, id = visitId) =>
+      http()
+        .put(`/api/visits/${id}`)
+        .set('Cookie', cookie)
+        .send({ toothChart: {}, services: [], ...body });
+    const get = (cookie = doctors[0].cookie) =>
+      http().get(`/api/visits/${visitId}`).set('Cookie', cookie).expect(200);
+
+    beforeAll(async () => {
+      const db = app.get(PrismaService).forClinic(clinic.clinicId);
+      const { clinicId } = clinic;
+      for (const [key, price, hidden] of [
+        ['filling', 1800, false],
+        ['xray', 300, false],
+        ['hidden', 500, true],
+      ] as const) {
+        services[key] = (
+          await db.service.create({ data: { clinicId, name: key, price, hidden } })
+        ).id;
+      }
+      const { id } = await appointment(-1000);
+      visitId = (await start(id).expect(201)).body.id;
+    });
+
+    it('saves the chart, the diagnosis and the services with their price at that moment', async () => {
+      const res = await save({
+        toothChart: { 16: 'CARIES', 36: 'FILLING' },
+        diagnosis: ' Caries of 16 ',
+        services: [{ serviceId: services.filling, quantity: 2 }],
+      }).expect(200);
+      expect(res.body).toMatchObject({
+        toothChart: { 16: 'CARIES', 36: 'FILLING' },
+        diagnosis: 'Caries of 16',
+        services: [{ name: 'filling', price: '1800', quantity: 2 }],
+        appointment: { patient: { fullName: 'Patient' }, doctor: { fullName: 'Doctor 1' } },
+      });
+
+      // The price list changes during the visit: the filling keeps its price, the X-ray gets today's.
+      await app
+        .get(PrismaService)
+        .service.updateMany({ where: { clinicId: clinic.clinicId }, data: { price: 999 } });
+      await save({
+        services: [
+          { serviceId: services.filling, quantity: 1 },
+          { serviceId: services.xray, quantity: 1 },
+        ],
+      }).expect(200);
+      const prices = (await get()).body.services.map((s: { name: string; price: string }) => [
+        s.name,
+        s.price,
+      ]);
+      expect(prices).toEqual([
+        ['filling', '1800'],
+        ['xray', '999'],
+      ]);
+    });
+
+    it('rejects broken charts, hidden or unknown services and repeated lines', async () => {
+      await save({ toothChart: { 19: 'CARIES' } }).expect(400);
+      await save({ toothChart: { 11: 'BROKEN' } }).expect(400);
+      await save({ services: [{ serviceId: services.hidden, quantity: 1 }] }).expect(404);
+      await save({ services: [{ serviceId: crypto.randomUUID(), quantity: 1 }] }).expect(404);
+      const twice = { serviceId: services.xray, quantity: 1 };
+      await save({ services: [twice, twice] }).expect(400);
+      await save({ services: [{ serviceId: services.xray, quantity: 0 }] }).expect(400);
+      expect((await get()).body.services).toHaveLength(2);
+    });
+
+    it('lets every doctor read the visit, but only its own doctor write it', async () => {
+      await get(doctors[1].cookie);
+      await get(clinic.cookie);
+      await save({}, doctors[1].cookie).expect(403);
+      await save({}, clinic.cookie).expect(403);
+      await save({}, doctors[0].cookie, crypto.randomUUID()).expect(404);
+    });
+
+    it('completes the visit once, then keeps it read-only', async () => {
+      const complete = () =>
+        http().post(`/api/visits/${visitId}/complete`).set('Cookie', doctors[0].cookie);
+      const res = await complete().expect(200);
+      expect(res.body.completedAt).not.toBeNull();
+      expect(res.body.appointment.status).toBe('COMPLETED');
+      expect((await complete().expect(200)).body.completedAt).toBe(res.body.completedAt);
+      await save({}).expect(400);
+      await cancel(res.body.appointmentId).expect(400);
+    });
   });
 
   it('lets only one of a cancel and a start at the same moment through', async () => {
