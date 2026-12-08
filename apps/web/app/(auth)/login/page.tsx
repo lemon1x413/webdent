@@ -1,0 +1,66 @@
+'use client';
+
+import { Lock, Mail } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { type FormEvent, useState } from 'react';
+import { Field } from '@/components/Field';
+import { ApiError, api } from '@/lib/api';
+import styles from '../auth.module.css';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await api('/auth/login', {
+        body: { email: form.get('email'), password: form.get('password') },
+      });
+      router.replace('/');
+    } catch (e) {
+      setError((e as ApiError).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <form className={styles.form} onSubmit={submit}>
+        <Field
+          label="Електронна пошта"
+          icon={Mail}
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="name@clinic.ua"
+          required
+        />
+        <Field
+          label="Пароль"
+          icon={Lock}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className={`primary ${styles.submit}`} disabled={busy}>
+          {busy ? 'Вхід…' : 'Увійти'}
+        </button>
+      </form>
+      <p className={styles.switch}>
+        Ще не користуєтеся WebDent? <Link href="/register">Зареєструвати клініку</Link>
+      </p>
+    </>
+  );
+}

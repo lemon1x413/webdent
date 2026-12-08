@@ -23,6 +23,8 @@ export async function api<T>(path: string, { method, body, form }: Options = {})
     headers: json ? { 'Content-Type': 'application/json' } : undefined,
     body: form ?? (json ? JSON.stringify(body) : undefined),
     cache: 'no-store',
+  }).catch(() => {
+    throw new ApiError(0, errorMessage(0, null), null);
   });
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
