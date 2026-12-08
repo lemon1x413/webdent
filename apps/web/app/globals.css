@@ -1,0 +1,104 @@
+/* Style A (light clinical, decided 2026-12-09); components use these variables, never raw values. */
+:root {
+  --sidebar: #ffffff;
+  --sidebar-active: #e1f5ee;
+  --sidebar-active-text: #085041;
+  --sidebar-text: #5f5e5a;
+  --page: #f4f6f6;
+  --card: #ffffff;
+  --border: #e3e6e6;
+  --input-border: #c9cfcf;
+  --muted: #6b6b66;
+  --text: #2c2c2a;
+  --button: #ecefef;
+  --button-hover: #dfe4e4;
+  --primary: #0f6e56;
+  --primary-hover: #085041;
+  --primary-text: #ffffff;
+  --danger: #a32d2d;
+  --success: #3b6d11;
+  --radius: 10px;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 10px 18px;
+  background: var(--button);
+}
+
+button:hover:not(:disabled) {
+  background: var(--button-hover);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+button.primary {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}

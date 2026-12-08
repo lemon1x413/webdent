@@ -1,0 +1,22 @@
+/** What the user reads when a request fails, by HTTP status. */
+const BY_STATUS: Record<number, string> = {
+  400: 'Перевірте введені дані.',
+  401: 'Сеанс завершився. Увійдіть знову.',
+  403: 'Недостатньо прав для цієї дії.',
+  404: 'Не знайдено. Можливо, запис уже видалено.',
+  409: 'Дані змінилися. Оновіть сторінку й спробуйте ще раз.',
+  413: 'Файл завеликий: до 20 МБ.',
+  429: 'Забагато спроб. Зачекайте кілька хвилин і спробуйте знову.',
+};
+
+/** API messages worth showing as they are, translated. Others fall back to the status text. */
+const BY_MESSAGE: Record<string, string> = {
+  'Invalid email or password': 'Неправильна пошта або пароль.',
+  'Email is already registered': 'Ця пошта вже зареєстрована.',
+};
+
+export function errorMessage(status: number, body: unknown): string {
+  const message = (body as { message?: unknown } | null)?.message;
+  if (typeof message === 'string' && BY_MESSAGE[message]) return BY_MESSAGE[message];
+  return BY_STATUS[status] ?? 'Щось пішло не так. Спробуйте пізніше.';
+}
