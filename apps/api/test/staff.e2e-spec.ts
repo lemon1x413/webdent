@@ -41,6 +41,21 @@ describe('/api/staff', () => {
       .expect(403);
   });
 
+  it('keeps a specialization for doctors only, and clears it with an empty string', async () => {
+    const send = (method: 'post' | 'patch', path: string, body: object) =>
+      request(app.getHttpServer())[method](path).set('Cookie', clinic.cookie).send(body);
+    const base = { fullName: 'Spec', password: PASSWORD, specialization: '  Ортодонт ' };
+    const doctor = await send('post', '/api/staff', { ...base, role: 'DOCTOR', email: unique() });
+    expect(doctor.body.specialization).toBe('Ортодонт');
+    const admin = await send('post', '/api/staff', { ...base, role: 'ADMIN', email: unique() });
+    expect(admin.body.specialization).toBeNull();
+
+    const kept = await send('patch', `/api/staff/${doctor.body.id}`, { fullName: 'Spec 2' });
+    expect(kept.body.specialization).toBe('Ортодонт');
+    const cleared = await send('patch', `/api/staff/${doctor.body.id}`, { specialization: '' });
+    expect(cleared.body.specialization).toBeNull();
+  });
+
   it('keeps doctors out of staff management', async () => {
     const doctor = await add(clinic.cookie, 'DOCTOR').expect(201);
     const doctorCookie = await login(app, doctor.body.email);

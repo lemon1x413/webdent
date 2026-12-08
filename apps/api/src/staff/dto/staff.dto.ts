@@ -23,6 +23,12 @@ export class CreateStaffDto {
   @Matches(PHONE_PATTERN)
   phone?: string;
 
+  /** Kept for doctors only; ignored for administrators. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  specialization?: string;
+
   @IsEmail()
   @MaxLength(254)
   email: string;

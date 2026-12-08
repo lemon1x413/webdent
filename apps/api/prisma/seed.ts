@@ -36,6 +36,7 @@ async function main() {
       email: 'doctor@demo.webdent',
       passwordHash,
       fullName: 'Андрій Шевчук',
+      specialization: 'Стоматолог-терапевт',
     },
   });
   await db.service.createMany({

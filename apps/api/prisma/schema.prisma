@@ -71,18 +71,20 @@ model Clinic {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  clinicId     String    @db.Uuid
-  role         Role
+  id             String    @id @default(uuid()) @db.Uuid
+  clinicId       String    @db.Uuid
+  role           Role
   /// Stored lower-case. On soft delete it is replaced, so the address can be used again.
-  email        String    @unique
-  passwordHash String
-  fullName     String
-  phone        String?
+  email          String    @unique
+  passwordHash   String
+  fullName       String
+  phone          String?
+  /// Doctors only, free text such as «ортодонт»; helps pick a doctor when booking.
+  specialization String?
   /// Incremented to revoke all issued JWTs of the user.
-  tokenVersion Int       @default(0)
-  deletedAt    DateTime? @db.Timestamptz
-  createdAt    DateTime  @default(now()) @db.Timestamptz
+  tokenVersion   Int       @default(0)
+  deletedAt      DateTime? @db.Timestamptz
+  createdAt      DateTime  @default(now()) @db.Timestamptz
 
   clinic           Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   tokens           OneTimeToken[]

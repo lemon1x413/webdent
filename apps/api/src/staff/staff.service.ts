@@ -43,6 +43,7 @@ export class StaffService {
           role: dto.role,
           fullName: dto.fullName.trim(),
           phone: dto.phone,
+          specialization: dto.role === 'DOCTOR' ? specialization(dto.specialization) : null,
           email: dto.email.toLowerCase(),
           passwordHash: await hashPassword(dto.password),
         },
@@ -52,13 +53,14 @@ export class StaffService {
   }
 
   async update(session: SessionPayload, id: string, dto: UpdateStaffDto) {
-    await this.findManaged(session, id);
+    const { role } = await this.findManaged(session, id);
     const user = await uniqueEmail(
       this.prisma.forClinic(session.clinicId).user.update({
         where: { id },
         data: {
           fullName: dto.fullName?.trim(),
           phone: dto.phone,
+          specialization: role === 'DOCTOR' ? specialization(dto.specialization) : undefined,
           email: dto.email?.toLowerCase(),
           // A password set by the manager signs the person out everywhere.
           ...(dto.password && {
@@ -151,6 +153,11 @@ export class StaffService {
 }
 
 function publicStaff(user: User) {
-  const { id, role, fullName, phone, email } = user;
-  return { id, role, fullName, phone, email };
+  const { id, role, fullName, phone, specialization, email } = user;
+  return { id, role, fullName, phone, specialization, email };
+}
+
+/** An empty string clears the field; undefined leaves it as it is. */
+function specialization(value: string | undefined) {
+  return value === undefined ? undefined : value.trim() || null;
 }
