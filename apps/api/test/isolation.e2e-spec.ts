@@ -3,7 +3,14 @@ import { rmSync } from 'node:fs';
 import request from 'supertest';
 import { clinicUploadsDir } from '../src/common/uploads';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { createTestApp, deleteClinics, PASSWORD, registerClinic, seedClinicData } from './helpers';
+import {
+  createTestApp,
+  deleteClinics,
+  login,
+  PASSWORD,
+  registerClinic,
+  seedClinicData,
+} from './helpers';
 
 /**
  * FR-6: one clinic never reaches another clinic's data. Clinic B's owner, who can do the most,
@@ -140,6 +147,26 @@ describe('isolation between clinics', () => {
         .expect(404);
     }
     expect(await prisma.appointment.count({ where: { clinicId: b.clinicId } })).toBe(1); // the seeded one
+  });
+
+  it("does not let a doctor of clinic B start or mark clinic A's appointments", async () => {
+    const http = request(app.getHttpServer());
+    const email = `doc2-${b.email}`;
+    await http
+      .post('/api/staff')
+      .set('Cookie', b.cookie)
+      .send({ role: 'DOCTOR', fullName: 'Doctor B2', email, password: PASSWORD })
+      .expect(201);
+    const cookie = await login(app, email);
+    await http
+      .post('/api/visits')
+      .set('Cookie', cookie)
+      .send({ appointmentId: rowsOfA.appointment })
+      .expect(404);
+    await http
+      .post(`/api/appointments/${rowsOfA.appointment}/no-show`)
+      .set('Cookie', cookie)
+      .expect(404);
   });
 
   it('ignores a clinicId sent in the body', async () => {

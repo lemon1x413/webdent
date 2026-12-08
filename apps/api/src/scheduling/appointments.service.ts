@@ -16,6 +16,7 @@ import {
 import { findDoctor } from '../common/find-doctor';
 import { Prisma } from '../generated/prisma/client';
 import { ClinicDb, PrismaService } from '../prisma/prisma.service';
+import { lockAppointment } from './lock-appointment';
 import {
   CancelAppointmentDto,
   CreateAppointmentDto,
@@ -92,40 +93,62 @@ export class AppointmentsService {
   /** UC-06. The visit keeps its length: a later change of the type duration does not touch it. */
   async reschedule(clinicId: string, id: string, dto: RescheduleAppointmentDto) {
     const db = this.prisma.forClinic(clinicId);
-    const current = await db.appointment.findFirst({ where: { id }, include: { visit: true } });
+    const current = await db.appointment.findFirst({ where: { id } });
     if (!current) throw new NotFoundException();
-    if (current.kind !== 'VISIT' || current.status !== 'SCHEDULED' || current.visit) {
-      throw new BadRequestException('Only a scheduled visit that has not started can be moved');
-    }
     const doctorId = dto.doctorId ?? current.doctorId;
     if (dto.doctorId) await findDoctor(db, doctorId);
     const duration = (current.endsAt.getTime() - current.startsAt.getTime()) / 60_000;
     const time = await slotTime(db, doctorId, dto.date, dto.start, duration);
     return withFreshSlots(db, { doctorId, date: dto.date, duration, exceptId: id }, () =>
-      db.appointment.update({ where: { id }, data: { doctorId, ...time } }),
+      db.$transaction(async (tx) => {
+        const locked = await lockAppointment(tx, clinicId, id);
+        if (locked?.kind !== 'VISIT' || locked.status !== 'SCHEDULED' || locked.visit) {
+          throw new BadRequestException('Only a scheduled visit that has not started can be moved');
+        }
+        return tx.appointment.update({ where: { id }, data: { doctorId, ...time } });
+      }),
     );
   }
 
-  /**
-   * UC-07. Status CANCELLED takes the row out of the EXCLUDE constraint, so the slot is free again.
-   * Breaks are removed the same way. Cancelling twice answers with the cancelled row.
-   */
+  /** UC-07. CANCELLED takes the row out of the EXCLUDE constraint, so the slot is free again. Breaks go the same way. */
   async cancel(clinicId: string, id: string, dto: CancelAppointmentDto) {
     const db = this.prisma.forClinic(clinicId);
-    const current = await db.appointment.findFirst({ where: { id }, include: { visit: true } });
-    if (!current) throw new NotFoundException();
-    const { visit, ...appointment } = current;
-    if (appointment.status === 'CANCELLED') return appointment;
-    if (appointment.status !== 'SCHEDULED' || visit) {
-      throw new BadRequestException('A visit that has started or ended cannot be cancelled');
-    }
-    const reason = dto.reason?.trim();
-    if (appointment.kind === 'VISIT' && !reason) {
-      throw new BadRequestException('Give the reason for cancelling a visit');
-    }
-    return db.appointment.update({
-      where: { id },
-      data: { status: 'CANCELLED', cancelReason: reason || null },
+    return db.$transaction(async (tx) => {
+      const current = await lockAppointment(tx, clinicId, id);
+      if (!current) throw new NotFoundException();
+      const { visit, ...appointment } = current;
+      if (appointment.status === 'CANCELLED') return appointment;
+      if (appointment.status !== 'SCHEDULED' || visit) {
+        throw new BadRequestException('A visit that has started or ended cannot be cancelled');
+      }
+      const reason = dto.reason?.trim();
+      if (appointment.kind === 'VISIT' && !reason) {
+        throw new BadRequestException('Give the reason for cancelling a visit');
+      }
+      return tx.appointment.update({
+        where: { id },
+        data: { status: 'CANCELLED', cancelReason: reason || null },
+      });
+    });
+  }
+
+  /** UC-08 extension: the doctor marks that the patient did not come. */
+  async markNoShow(session: SessionPayload, id: string) {
+    const db = this.prisma.forClinic(session.clinicId);
+    return db.$transaction(async (tx) => {
+      const current = await lockAppointment(tx, session.clinicId, id);
+      if (!current || current.doctorId !== session.sub) throw new NotFoundException();
+      const { visit, ...appointment } = current;
+      if (appointment.status === 'NO_SHOW') return appointment;
+      if (appointment.kind !== 'VISIT' || appointment.status !== 'SCHEDULED' || visit) {
+        throw new BadRequestException(
+          'Only a scheduled visit that has not started can be a no-show',
+        );
+      }
+      if (appointment.startsAt > new Date()) {
+        throw new BadRequestException('The visit has not begun yet');
+      }
+      return tx.appointment.update({ where: { id }, data: { status: 'NO_SHOW' } });
     });
   }
 

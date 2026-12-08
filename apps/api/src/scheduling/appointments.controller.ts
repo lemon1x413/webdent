@@ -58,6 +58,13 @@ export class AppointmentsController {
     return this.appointments.reschedule(session.clinicId, id, dto);
   }
 
+  @Roles(['DOCTOR'])
+  @HttpCode(200)
+  @Post(':id/no-show')
+  markNoShow(@CurrentUser() session: SessionPayload, @Param('id', ParseUUIDPipe) id: string) {
+    return this.appointments.markNoShow(session, id);
+  }
+
   @Roles(['OWNER', 'ADMIN'])
   @HttpCode(200)
   @Post(':id/cancel')
