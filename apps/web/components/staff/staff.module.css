@@ -80,3 +80,57 @@
     flex-basis: 100%;
   }
 }
+
+.hours {
+  display: grid;
+  gap: 4px;
+  max-width: 640px;
+  margin-top: 16px;
+}
+
+.hoursHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.hoursHead h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.day {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.dayName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 140px;
+}
+
+.dayName input {
+  width: auto;
+}
+
+.dayTimes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dayTimes input {
+  width: 120px;
+  padding: 6px 10px;
+}
+
+.dayOff,
+.saved {
+  color: var(--muted);
+}

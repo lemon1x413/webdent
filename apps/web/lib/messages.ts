@@ -14,6 +14,9 @@ const BY_STATUS: Record<number, string> = {
 const BY_MESSAGE: Record<string, string> = {
   'Invalid email or password': 'Неправильна пошта або пароль.',
   'Email is already registered': 'Ця пошта вже зареєстрована.',
+  'Working hours follow the 15-minute grid':
+    'Час роботи має бути кратним 15 хвилинам: 09:00, 09:15, 09:30…',
+  'A day must end after it starts': 'Кінець робочого дня має бути пізніше за початок.',
   'The link is invalid or has expired': 'Посилання недійсне або застаріло. Попросіть новий лист.',
 };
 

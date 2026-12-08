@@ -7,10 +7,11 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { STAFF_PAGES, type Staff, type StaffRole } from './staff';
 import styles from './staff.module.css';
+import { WorkingHours } from './WorkingHours';
 
 const PHONE_INPUT = String.raw`\+?[\d \(\)\-]{10,20}`;
 
-/** Figma «Owner add/edit Administrator»: creates a person when `id` is missing, edits otherwise. */
+/** Figma «add/edit Administrator» and «add/edit Doctor»: creates when `id` is missing, edits otherwise. */
 export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
   const page = STAFF_PAGES[role];
   const router = useRouter();
@@ -41,13 +42,20 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
       phone: form.phone.trim() || undefined,
       // On edit an empty password means «keep the old one».
       password: form.password || undefined,
+      // Sent even when empty: that is how a specialization is cleared.
+      specialization: role === 'DOCTOR' ? form.specialization : undefined,
     };
     setBusy(true);
     setError('');
     try {
-      if (id) await api(`/staff/${id}`, { method: 'PATCH', body });
-      else await api('/staff', { body: { ...body, role } });
-      router.push(page.base);
+      if (id) {
+        await api(`/staff/${id}`, { method: 'PATCH', body });
+        router.push(page.base);
+      } else {
+        const created = await api<Staff>('/staff', { body: { ...body, role } });
+        // A new doctor has no working hours yet, and without them nobody can book this doctor.
+        router.push(role === 'DOCTOR' ? `${page.base}/${created.id}` : page.base);
+      }
     } catch (e) {
       setError((e as ApiError).message);
       setBusy(false);
@@ -100,6 +108,17 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
                 ПІБ
                 <input name="fullName" defaultValue={person?.fullName} maxLength={200} required />
               </label>
+              {role === 'DOCTOR' && (
+                <label>
+                  Спеціалізація
+                  <input
+                    name="specialization"
+                    defaultValue={person?.specialization ?? ''}
+                    maxLength={100}
+                    placeholder="Стоматолог-терапевт"
+                  />
+                </label>
+              )}
               <label>
                 Телефон
                 <input
@@ -153,6 +172,7 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
           )}
         </div>
       </form>
+      {role === 'DOCTOR' && person && <WorkingHours doctorId={person.id} />}
     </>
   );
 }

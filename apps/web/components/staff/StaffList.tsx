@@ -52,6 +52,7 @@ export function StaffList({ role }: { role: StaffRole }) {
             <thead>
               <tr>
                 <th>ПІБ</th>
+                {role === 'DOCTOR' && <th>Спеціалізація</th>}
                 <th>Телефон</th>
                 <th>Електронна пошта</th>
                 <th aria-label="Дії" />
@@ -61,6 +62,7 @@ export function StaffList({ role }: { role: StaffRole }) {
               {shown.map((s) => (
                 <tr key={s.id}>
                   <td>{s.fullName}</td>
+                  {role === 'DOCTOR' && <td>{s.specialization ?? '—'}</td>}
                   <td>{s.phone ?? '—'}</td>
                   <td>{s.email}</td>
                   <td className={styles.actions}>

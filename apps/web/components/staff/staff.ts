@@ -4,6 +4,7 @@ export type Staff = {
   role: 'ADMIN' | 'DOCTOR';
   fullName: string;
   phone: string | null;
+  specialization: string | null;
   email: string;
 };
 
