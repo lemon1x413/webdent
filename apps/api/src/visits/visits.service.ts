@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
-import { visitTotal } from '../billing/visit-total';
+import { MAX_AMOUNT, visitTotal } from '../billing/visit-total';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClinicTx, lockAppointment } from '../scheduling/lock-appointment';
 import { SaveVisitDto } from './dto/visit.dto';
@@ -101,6 +101,10 @@ export class VisitsService {
         quantity: s.quantity,
         ...priced.get(s.serviceId)!,
       }));
+      const total = visitTotal(lines);
+      if (total.greaterThan(MAX_AMOUNT)) {
+        throw new BadRequestException(`The visit total cannot exceed ${MAX_AMOUNT}`);
+      }
       await tx.visitService.deleteMany({ where: { visitId: id } });
       await tx.visitService.createMany({ data: lines });
       await tx.visit.update({
@@ -108,7 +112,7 @@ export class VisitsService {
         data: {
           toothChart: dto.toothChart,
           diagnosis: dto.diagnosis?.trim() || null,
-          total: visitTotal(lines),
+          total,
         },
       });
     });

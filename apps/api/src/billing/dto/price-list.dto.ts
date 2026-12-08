@@ -9,6 +9,7 @@ import {
   Max,
   MaxLength,
 } from 'class-validator';
+import { MAX_AMOUNT } from '../visit-total';
 
 export class CreateServiceDto {
   @IsString()
@@ -16,10 +17,10 @@ export class CreateServiceDto {
   @MaxLength(200)
   name: string;
 
-  /** Hryvnias with kopecks; the column is DECIMAL(10, 2). */
+  /** Hryvnias with kopecks. */
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
-  @Max(99_999_999.99)
+  @Max(MAX_AMOUNT)
   price: number;
 
   @IsOptional()

@@ -98,6 +98,23 @@ describe('/api/price-list', () => {
     });
     await remove(used.body.id).expect(204);
 
+    // A doctor adds the service right after the usage count said 0: it is hidden, not a 500.
+    await request(app.getHttpServer())
+      .patch(`/api/price-list/${used.body.id}`)
+      .set('Cookie', clinic.cookie)
+      .send({ hidden: false })
+      .expect(200);
+    const prisma = app.get(PrismaService);
+    const forClinic = prisma.forClinic.bind(prisma);
+    jest.spyOn(prisma, 'forClinic').mockImplementationOnce((id: string) => {
+      const real = forClinic(id);
+      return {
+        service: real.service,
+        visitService: { count: () => Promise.resolve(0) },
+      } as unknown as ReturnType<typeof forClinic>;
+    });
+    await remove(used.body.id).expect(204);
+
     const names = (await list()).body.map((s: { name: string; hidden: boolean }) => [
       s.name,
       s.hidden,

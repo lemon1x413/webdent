@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateServiceDto, SearchServicesQuery, UpdateServiceDto } from './dto/price-list.dto';
 
@@ -44,10 +45,14 @@ export class PriceListService {
   async remove(clinicId: string, id: string) {
     const db = this.prisma.forClinic(clinicId);
     if (!(await db.service.findFirst({ where: { id } }))) throw new NotFoundException();
-    if (await db.visitService.count({ where: { serviceId: id } })) {
-      await db.service.update({ where: { id }, data: { hidden: true } });
-    } else {
+    const hide = () => db.service.update({ where: { id }, data: { hidden: true } });
+    if (await db.visitService.count({ where: { serviceId: id } })) return void (await hide());
+    try {
       await db.service.delete({ where: { id } });
+    } catch (e) {
+      // A doctor added it to a visit after the count: hide it after all.
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003')) throw e;
+      await hide();
     }
   }
 }

@@ -174,6 +174,11 @@ describe('visits: start, no-show, save and complete', () => {
       const twice = { serviceId: services.xray, quantity: 1 };
       await save({ services: [twice, twice] }).expect(400);
       await save({ services: [{ serviceId: services.xray, quantity: 0 }] }).expect(400);
+      // 2 × 99 999 999 does not fit DECIMAL(10, 2): a clear 400 instead of a database error.
+      const implant = await app.get(PrismaService).service.create({
+        data: { clinicId: clinic.clinicId, name: 'implant', price: 99_999_999 },
+      });
+      await save({ services: [{ serviceId: implant.id, quantity: 2 }] }).expect(400);
       expect((await get()).body.services).toHaveLength(2);
     });
 
