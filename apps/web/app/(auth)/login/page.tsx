@@ -49,6 +49,9 @@ export default function LoginPage() {
           autoComplete="current-password"
           required
         />
+        <Link className={styles.forgot} href="/forgot-password">
+          Забули пароль?
+        </Link>
         {error && (
           <p className="error" role="alert">
             {error}

@@ -14,6 +14,7 @@ const BY_STATUS: Record<number, string> = {
 const BY_MESSAGE: Record<string, string> = {
   'Invalid email or password': 'Неправильна пошта або пароль.',
   'Email is already registered': 'Ця пошта вже зареєстрована.',
+  'The link is invalid or has expired': 'Посилання недійсне або застаріло. Попросіть новий лист.',
 };
 
 export function errorMessage(status: number, body: unknown): string {

@@ -45,6 +45,18 @@
   margin-top: 4px;
 }
 
+.forgot {
+  justify-self: end;
+  margin-top: -8px;
+  font-size: 14px;
+  color: var(--primary);
+}
+
+.notice {
+  margin: 0;
+  text-align: center;
+}
+
 .switch {
   margin: 20px 0 0;
   text-align: center;

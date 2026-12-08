@@ -1,6 +1,12 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // The token in the address must not leak to other sites through the Referer header.
+  async headers() {
+    return [
+      { source: '/reset-password', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+    ];
+  },
   // In development the API runs separately; in production nginx serves both on one origin.
   async rewrites() {
     return [
