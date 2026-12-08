@@ -5,12 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
-import { ClinicDb, PrismaService } from '../prisma/prisma.service';
-import { lockAppointment } from '../scheduling/lock-appointment';
+import { PrismaService } from '../prisma/prisma.service';
+import { ClinicTx, lockAppointment } from '../scheduling/lock-appointment';
 import { SaveVisitDto } from './dto/visit.dto';
 import { checkToothChart } from './tooth-chart';
-
-type Tx = Pick<ClinicDb, '$queryRaw' | 'appointment' | 'visit'>;
 
 @Injectable()
 export class VisitsService {
@@ -130,7 +128,7 @@ export class VisitsService {
 }
 
 /** Only the doctor of the appointment writes the visit; the lock orders saves and completion. */
-async function lockOwnVisit(tx: Tx, session: SessionPayload, id: string) {
+async function lockOwnVisit(tx: ClinicTx, session: SessionPayload, id: string) {
   const found = await tx.visit.findFirst({ where: { id } });
   if (!found) throw new NotFoundException();
   const appointment = await lockAppointment(tx, session.clinicId, found.appointmentId);

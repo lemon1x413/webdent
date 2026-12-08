@@ -29,6 +29,7 @@ describe('isolation between clinics', () => {
     appointment: '',
     visit: '',
     image: '',
+    service: '',
   };
 
   beforeAll(async () => {
@@ -44,6 +45,7 @@ describe('isolation between clinics', () => {
     rowsOfA.appointment = (await db.appointment.findFirstOrThrow()).id;
     rowsOfA.visit = (await db.visit.findFirstOrThrow()).id;
     rowsOfA.image = (await db.image.findFirstOrThrow()).id;
+    rowsOfA.service = (await db.service.findFirstOrThrow()).id;
     const doctor = await request(app.getHttpServer())
       .post('/api/staff')
       .set('Cookie', a.cookie)
@@ -166,7 +168,7 @@ describe('isolation between clinics', () => {
   it('does not let a doctor of clinic B reach the appointments and visits of clinic A', async () => {
     const http = request(app.getHttpServer());
     const email = `doc2-${b.email}`;
-    await http
+    const doctor = await http
       .post('/api/staff')
       .set('Cookie', b.cookie)
       .send({ role: 'DOCTOR', fullName: 'Doctor B2', email, password: PASSWORD })
@@ -193,6 +195,31 @@ describe('isolation between clinics', () => {
       .set('Cookie', cookie)
       .attach('file', PNG, 'x.png')
       .expect(404);
+
+    // The doctor's own visit in clinic B cannot take a service from clinic A's price list.
+    const dbB = app.get(PrismaService).forClinic(b.clinicId);
+    const appointment = await dbB.appointment.create({
+      data: {
+        clinicId: b.clinicId,
+        patientId: (await dbB.patient.findFirstOrThrow()).id,
+        doctorId: doctor.body.id,
+        startsAt: new Date('2026-12-01T08:00Z'),
+        endsAt: new Date('2026-12-01T08:30Z'),
+      },
+    });
+    const visit = await dbB.visit.create({
+      data: { clinicId: b.clinicId, appointmentId: appointment.id },
+    });
+    await http
+      .put(`/api/visits/${visit.id}`)
+      .set('Cookie', cookie)
+      .send({ toothChart: {}, services: [{ serviceId: rowsOfA.service, quantity: 1 }] })
+      .expect(404);
+    await http
+      .put(`/api/visits/${visit.id}`)
+      .set('Cookie', cookie)
+      .send({ toothChart: {}, services: [] })
+      .expect(200);
   });
 
   it('ignores a clinicId sent in the body', async () => {

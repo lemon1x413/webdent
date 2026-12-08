@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -76,7 +77,12 @@ export class StaffService {
    */
   async remove(session: SessionPayload, id: string) {
     await this.findManaged(session, id);
-    await this.prisma.forClinic(session.clinicId).user.update({
+    const db = this.prisma.forClinic(session.clinicId);
+    // Only the doctor of a visit can complete it, so a removed doctor would leave it unpaid forever.
+    if (await db.visit.count({ where: { completedAt: null, appointment: { doctorId: id } } })) {
+      throw new ConflictException('The doctor has visits in progress; complete them first');
+    }
+    await db.user.update({
       where: { id },
       data: {
         deletedAt: new Date(),

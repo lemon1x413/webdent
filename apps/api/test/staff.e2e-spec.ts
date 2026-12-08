@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp, deleteClinics, login, PASSWORD, registerClinic } from './helpers';
 
 describe('/api/staff', () => {
@@ -94,5 +95,32 @@ describe('/api/staff', () => {
     const list = await request(app.getHttpServer()).get('/api/staff').set('Cookie', clinic.cookie);
     expect(list.body.map((s: { id: string }) => s.id)).not.toContain(doctor.body.id);
     await add(clinic.cookie, 'DOCTOR', email).expect(201);
+  });
+
+  it('keeps a doctor with a visit in progress until the visit is completed', async () => {
+    const doctor = await add(clinic.cookie, 'DOCTOR').expect(201);
+    const { clinicId } = clinic;
+    const db = app.get(PrismaService).forClinic(clinicId);
+    const patient = await db.patient.create({
+      data: { clinicId, fullName: 'Patient', phone: '+380501112233' },
+    });
+    const appointment = await db.appointment.create({
+      data: {
+        clinicId,
+        patientId: patient.id,
+        doctorId: doctor.body.id,
+        startsAt: new Date('2026-12-01T08:00Z'),
+        endsAt: new Date('2026-12-01T08:30Z'),
+      },
+    });
+    const visit = await db.visit.create({ data: { clinicId, appointmentId: appointment.id } });
+    const remove = () =>
+      request(app.getHttpServer())
+        .delete(`/api/staff/${doctor.body.id}`)
+        .set('Cookie', clinic.cookie);
+
+    await remove().expect(409);
+    await db.visit.update({ where: { id: visit.id }, data: { completedAt: new Date() } });
+    await remove().expect(204);
   });
 });
