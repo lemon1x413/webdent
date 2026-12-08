@@ -71,6 +71,7 @@ describe('isolation between clinics', () => {
     ['PATCH', () => `/api/appointments/${rowsOfA.appointment}`],
     ['POST', () => `/api/appointments/${rowsOfA.appointment}/cancel`],
     ['GET', () => `/api/visits/${rowsOfA.visit}`],
+    ['GET', () => `/api/invoices/${rowsOfA.visit}`],
     ['GET', () => `/api/patients/${rowsOfA.patient}/history`],
     ['GET', () => `/api/images/${rowsOfA.image}`],
     ['PATCH', () => `/api/price-list/${rowsOfA.service}`],

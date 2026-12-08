@@ -141,6 +141,7 @@ describe('visits: start, no-show, save and complete', () => {
         toothChart: { 16: 'CARIES', 36: 'FILLING' },
         diagnosis: 'Caries of 16',
         services: [{ name: 'filling', price: '1800', quantity: 2 }],
+        total: '3600',
         appointment: { patient: { fullName: 'Patient' }, doctor: { fullName: 'Doctor 1' } },
       });
 
@@ -162,6 +163,7 @@ describe('visits: start, no-show, save and complete', () => {
         ['filling', '1800'],
         ['xray', '999'],
       ]);
+      expect((await get()).body.total).toBe('2799');
     });
 
     it('rejects broken charts, hidden or unknown services and repeated lines', async () => {
@@ -186,7 +188,21 @@ describe('visits: start, no-show, save and complete', () => {
     it('completes the visit once, then keeps it read-only', async () => {
       const complete = () =>
         http().post(`/api/visits/${visitId}/complete`).set('Cookie', doctors[0].cookie);
+      const invoice = () => http().get(`/api/invoices/${visitId}`).set('Cookie', clinic.cookie);
+      await invoice().expect(400); // still in progress
       const res = await complete().expect(200);
+      expect((await invoice().expect(200)).body).toMatchObject({
+        visitId,
+        patient: { fullName: 'Patient' },
+        doctor: { fullName: 'Doctor 1' },
+        lines: [
+          { name: 'filling', price: '1800', quantity: 1, sum: '1800' },
+          { name: 'xray', price: '999', quantity: 1, sum: '999' },
+        ],
+        total: '2799',
+        paymentStatus: 'UNPAID',
+      });
+      await http().get(`/api/invoices/${visitId}`).set('Cookie', doctors[0].cookie).expect(403);
       expect(res.body.completedAt).not.toBeNull();
       expect(res.body.appointment.status).toBe('COMPLETED');
       expect((await complete().expect(200)).body.completedAt).toBe(res.body.completedAt);

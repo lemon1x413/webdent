@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
+import { visitTotal } from '../billing/visit-total';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClinicTx, lockAppointment } from '../scheduling/lock-appointment';
 import { SaveVisitDto } from './dto/visit.dto';
@@ -94,18 +95,21 @@ export class VisitsService {
       if (services.length !== added.length) throw new NotFoundException('Service not found');
       for (const s of services) priced.set(s.id, { name: s.name, price: s.price });
 
+      const lines = dto.services.map((s) => ({
+        visitId: id,
+        serviceId: s.serviceId,
+        quantity: s.quantity,
+        ...priced.get(s.serviceId)!,
+      }));
       await tx.visitService.deleteMany({ where: { visitId: id } });
-      await tx.visitService.createMany({
-        data: dto.services.map((s) => ({
-          visitId: id,
-          serviceId: s.serviceId,
-          quantity: s.quantity,
-          ...priced.get(s.serviceId)!,
-        })),
-      });
+      await tx.visitService.createMany({ data: lines });
       await tx.visit.update({
         where: { id },
-        data: { toothChart: dto.toothChart, diagnosis: dto.diagnosis?.trim() || null },
+        data: {
+          toothChart: dto.toothChart,
+          diagnosis: dto.diagnosis?.trim() || null,
+          total: visitTotal(lines),
+        },
       });
     });
     return this.get(session.clinicId, id);
