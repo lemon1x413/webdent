@@ -1,13 +1,17 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { CurrentUser, Roles } from '../auth/decorators';
 import type { SessionPayload } from '../auth/session';
@@ -36,5 +40,21 @@ export class ImagesController {
     @Body() dto: UploadImageDto,
   ) {
     return this.images.upload(session, visitId, file?.buffer, dto.comment);
+  }
+
+  @Get('images/:id')
+  async open(
+    @CurrentUser() session: SessionPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { image, stream } = await this.images.open(session.clinicId, id);
+    // Medical images stay out of shared caches, and the browser never guesses another type.
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    return new StreamableFile(stream, {
+      type: image.mimeType,
+      length: image.size,
+      disposition: 'inline',
+    });
   }
 }

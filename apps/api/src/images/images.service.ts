@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import type { SessionPayload } from '../auth/session';
 import { clinicUploadsDir, imagePath } from '../common/uploads';
 import { PrismaService } from '../prisma/prisma.service';
@@ -72,5 +73,13 @@ export class ImagesService {
       await rm(path, { force: true });
       throw e;
     }
+  }
+
+  /** Any staff member of the clinic; another clinic's id or a lost file is 404. */
+  async open(clinicId: string, id: string) {
+    const image = await this.prisma.forClinic(clinicId).image.findFirst({ where: { id } });
+    const path = image && imagePath(clinicId, image.id);
+    if (!path || !(await stat(path).catch(() => null))) throw new NotFoundException();
+    return { image, stream: createReadStream(path) };
   }
 }

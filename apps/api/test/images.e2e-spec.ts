@@ -5,11 +5,12 @@ import { clinicUploadsDir, imagePath } from '../src/common/uploads';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp, deleteClinics, login, PASSWORD, PNG, registerClinic } from './helpers';
 
-describe('POST /api/visits/:id/images', () => {
+describe('images: upload to a visit and open by id', () => {
   let app: INestApplication;
   let clinic: Awaited<ReturnType<typeof registerClinic>>;
   const doctors: { id: string; cookie: string }[] = [];
   let visitId: string;
+  let imageId: string;
 
   const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
   const upload = (file: Buffer | null, cookie = doctors[0].cookie, id = visitId) => {
@@ -57,6 +58,7 @@ describe('POST /api/visits/:id/images', () => {
 
   it('stores a PNG or a JPEG with its comment, typed by its bytes', async () => {
     const png = await upload(PNG).expect(201);
+    imageId = png.body.id;
     expect(png.body).toMatchObject({
       visitId,
       mimeType: 'image/png',
@@ -105,5 +107,33 @@ describe('POST /api/visits/:id/images', () => {
     await upload(PNG, doctors[1].cookie).expect(403);
     await upload(PNG, clinic.cookie).expect(403);
     await upload(PNG, doctors[0].cookie, crypto.randomUUID()).expect(404);
+  });
+
+  it('serves the image to every staff member with its type, outside shared caches', async () => {
+    const open = (cookie?: string, id = imageId) => {
+      const req = request(app.getHttpServer())
+        .get(`/api/images/${id}`)
+        .buffer(true)
+        .parse((res, cb) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () => cb(null, Buffer.concat(chunks)));
+        });
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+    for (const cookie of [doctors[1].cookie, clinic.cookie]) {
+      const res = await open(cookie).expect(200);
+      expect(res.body).toEqual(PNG);
+      expect(res.headers).toMatchObject({
+        'content-type': 'image/png',
+        'cache-control': 'private, no-store',
+        'x-content-type-options': 'nosniff',
+      });
+    }
+    await open().expect(401);
+    await open(clinic.cookie, crypto.randomUUID()).expect(404);
+
+    rmSync(imagePath(clinic.clinicId, imageId));
+    await open(clinic.cookie).expect(404);
   });
 });
