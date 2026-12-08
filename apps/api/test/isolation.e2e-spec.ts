@@ -226,6 +226,14 @@ describe('isolation between clinics', () => {
       .expect(200);
   });
 
+  it("does not let clinic B pay for clinic A's visit", async () => {
+    await request(app.getHttpServer())
+      .post('/api/payments')
+      .set('Cookie', b.cookie)
+      .send({ visitId: rowsOfA.visit, method: 'CASH' })
+      .expect(404);
+  });
+
   it('ignores a clinicId sent in the body', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/patients')
