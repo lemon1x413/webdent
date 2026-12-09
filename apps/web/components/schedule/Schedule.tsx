@@ -1,0 +1,221 @@
+'use client';
+
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { type CSSProperties, useEffect, useState } from 'react';
+import { ApiError, api } from '@/lib/api';
+import { addDays, clinicClock, clinicToday, weekdayOf } from '@/lib/clinic-time';
+import { formatTime } from '@/lib/format';
+import type { Staff } from '../staff/staff';
+import styles from './schedule.module.css';
+
+type View = 'day' | 'week';
+
+type Appointment = {
+  id: string;
+  kind: 'VISIT' | 'BREAK';
+  status: 'SCHEDULED' | 'COMPLETED' | 'NO_SHOW';
+  startsAt: string;
+  endsAt: string;
+  note: string | null;
+  patient: { id: string; fullName: string; phone: string } | null;
+  type: { name: string } | null;
+  doctor: { id: string; fullName: string };
+};
+
+type Column = { key: string; title: string; subtitle?: string; today?: boolean };
+
+const HOUR_PX = 80;
+/** The grid shows 08:00–20:00 and grows to fit anything booked outside it. */
+const DAY_START = 8 * 60;
+const DAY_END = 20 * 60;
+
+const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+const STATUS = { SCHEDULED: 'Заплановано', COMPLETED: 'Завершено', NO_SHOW: 'Не прийшов' };
+
+const label = (day: string) => `${WEEKDAYS[weekdayOf(day) - 1]} ${day.slice(8)}.${day.slice(5, 7)}`;
+
+/** Figma «WeeklySchedule» (FR-9): the day of every doctor side by side, or one doctor's week. */
+export function Schedule(props: { date?: string; view: View; doctorId?: string }) {
+  const router = useRouter();
+  const today = clinicToday();
+  const date = props.date ?? today;
+  const { view } = props;
+  const [doctors, setDoctors] = useState<Staff[] | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[] | null>(null);
+  const [from, setFrom] = useState(date);
+  const [error, setError] = useState('');
+  const doctorId = props.doctorId ?? doctors?.[0]?.id;
+
+  useEffect(() => {
+    api<Staff[]>('/staff?role=DOCTOR').then(setDoctors, (e: ApiError) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (view === 'week' && !doctorId) return;
+    const query = new URLSearchParams({ date, view });
+    if (view === 'week') query.set('doctorId', doctorId!);
+    api<{ from: string; appointments: Appointment[] }>(`/appointments?${query}`).then(
+      (res) => {
+        setFrom(res.from);
+        setAppointments(res.appointments);
+        setError('');
+      },
+      (e: ApiError) => setError(e.message),
+    );
+  }, [date, view, doctorId]);
+
+  const href = (changes: { date?: string; view?: View; doctor?: string }) => {
+    const query = new URLSearchParams({ date, view });
+    if (doctorId) query.set('doctor', doctorId);
+    for (const [k, v] of Object.entries(changes)) if (v) query.set(k, v);
+    return `/schedule?${query}`;
+  };
+
+  const step = view === 'week' ? 7 : 1;
+  const days = view === 'week' ? [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(from, i)) : [date];
+  const columns: Column[] =
+    view === 'week'
+      ? days.map((d) => ({ key: d, title: label(d), today: d === today }))
+      : (doctors ?? []).map((d) => ({
+          key: d.id,
+          title: d.fullName,
+          subtitle: d.specialization ?? undefined,
+        }));
+
+  const placed = (appointments ?? []).map((a) => {
+    const start = clinicClock(a.startsAt);
+    // An appointment never crosses midnight, so the end shares the start's day.
+    const end = start.minutes + (Date.parse(a.endsAt) - Date.parse(a.startsAt)) / 60_000;
+    return { ...a, column: view === 'week' ? start.day : a.doctor.id, start: start.minutes, end };
+  });
+  const top = Math.floor(Math.min(DAY_START, ...placed.map((a) => a.start)) / 60) * 60;
+  const bottom = Math.ceil(Math.max(DAY_END, ...placed.map((a) => a.end)) / 60) * 60;
+  const hours = Array.from({ length: (bottom - top) / 60 }, (_, i) => top / 60 + i);
+  const range =
+    view === 'week' ? `${label(days[0])} — ${label(days[6])}.${days[6].slice(0, 4)}` : label(date);
+
+  return (
+    <>
+      <h1>Розклад</h1>
+      <div className={`card ${styles.toolbar}`}>
+        <div className={styles.dates}>
+          <Link className="button" href={href({ date: addDays(date, -step) })} aria-label="Назад">
+            <ChevronLeft size={18} aria-hidden />
+          </Link>
+          <span className={styles.range}>
+            {range}
+            {view === 'day' && `.${date.slice(0, 4)}`}
+          </span>
+          <Link className="button" href={href({ date: addDays(date, step) })} aria-label="Далі">
+            <ChevronRight size={18} aria-hidden />
+          </Link>
+          <Link className="button" href={href({ date: today })}>
+            Сьогодні
+          </Link>
+        </div>
+        <div className={styles.dates}>
+          {view === 'week' && doctors && (
+            <select
+              aria-label="Лікар"
+              value={doctorId}
+              onChange={(e) => router.push(href({ doctor: e.target.value }))}
+            >
+              {doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.fullName}
+                </option>
+              ))}
+            </select>
+          )}
+          <nav className={styles.views} aria-label="Вигляд">
+            <Link href={href({ view: 'day' })} aria-current={view === 'day' ? 'page' : undefined}>
+              День
+            </Link>
+            <Link href={href({ view: 'week' })} aria-current={view === 'week' ? 'page' : undefined}>
+              Тиждень
+            </Link>
+          </nav>
+        </div>
+      </div>
+      {error && <p className="error">{error}</p>}
+      {doctors?.length === 0 && (
+        <p className={`card ${styles.empty}`}>
+          У клініці ще немає лікарів. <Link href="/doctors/new">Додати лікаря</Link>
+        </p>
+      )}
+      {!!columns.length && (
+        <div className={`card ${styles.grid}`}>
+          <div
+            className={styles.inner}
+            style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(120px, 1fr))` }}
+          >
+            <div className={styles.corner} />
+            {columns.map((c) => (
+              <div key={c.key} className={`${styles.head} ${c.today ? styles.today : ''}`}>
+                {c.title}
+                {c.subtitle && <small>{c.subtitle}</small>}
+              </div>
+            ))}
+            <div className={styles.hours}>
+              {hours.map((h) => (
+                <span key={h} style={{ height: HOUR_PX }}>
+                  {String(h).padStart(2, '0')}:00
+                </span>
+              ))}
+            </div>
+            {columns.map((c) => (
+              <div
+                key={c.key}
+                className={`${styles.column} ${c.today ? styles.today : ''}`}
+                style={{ height: hours.length * HOUR_PX, backgroundSize: `100% ${HOUR_PX}px` }}
+              >
+                {placed
+                  .filter((a) => a.column === c.key)
+                  .map((a) => (
+                    <Block
+                      key={a.id}
+                      a={a}
+                      style={{
+                        top: ((a.start - top) / 60) * HOUR_PX + 3,
+                        // 3px of air above and below, so back-to-back visits stay apart
+                        height: ((a.end - a.start) / 60) * HOUR_PX - 6,
+                      }}
+                    />
+                  ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Block({ a, style }: { a: Appointment; style: CSSProperties }) {
+  const time = `${formatTime(a.startsAt)}–${formatTime(a.endsAt)}`;
+  if (a.kind === 'BREAK' || !a.patient) {
+    return (
+      <div className={`${styles.block} ${styles.break}`} style={style}>
+        <strong>{a.note || 'Перерва'}</strong>
+        <span>{time}</span>
+      </div>
+    );
+  }
+  return (
+    <Link
+      className={`${styles.block} ${styles[a.status]}`}
+      style={style}
+      href={`/patients/${a.patient.id}`}
+      title={[a.patient.fullName, a.patient.phone, STATUS[a.status], a.note]
+        .filter(Boolean)
+        .join('\n')}
+    >
+      <strong>{a.patient.fullName}</strong>
+      <span>
+        {time} · {a.type?.name}
+      </span>
+    </Link>
+  );
+}
