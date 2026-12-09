@@ -81,11 +81,14 @@ describe('visits: start, no-show, save and complete', () => {
     await start(crypto.randomUUID()).expect(404);
   });
 
-  it('starts neither breaks nor cancelled appointments', async () => {
+  it('starts neither breaks, cancelled appointments nor visits of a later day', async () => {
     const lunch = await appointment(-1000, { kind: 'BREAK', patientId: null });
     const cancelled = await appointment(-1000, { status: 'CANCELLED' });
+    const later = await appointment(1000);
     await start(lunch.id).expect(400);
     await start(cancelled.id).expect(400);
+    const refused = await start(later.id).expect(400);
+    expect(refused.body.message).toBe('A visit can be started on its day');
   });
 
   it('marks a no-show once the visit time has come, and not before', async () => {

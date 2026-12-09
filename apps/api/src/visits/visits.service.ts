@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { SessionPayload } from '../auth/session';
+import { clinicToday } from '../common/clinic-time';
 import { MAX_AMOUNT, visitTotal } from '../billing/visit-total';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClinicTx, lockAppointment } from '../scheduling/lock-appointment';
@@ -24,6 +25,10 @@ export class VisitsService {
       if (appointment.visit) return appointment.visit;
       if (appointment.kind !== 'VISIT' || appointment.status !== 'SCHEDULED') {
         throw new BadRequestException('Only a scheduled visit can be started');
+      }
+      // A started visit can no longer be moved or cancelled, so a misclick days ahead would lock it.
+      if (clinicToday(appointment.startsAt) > clinicToday()) {
+        throw new BadRequestException('A visit can be started on its day');
       }
       return tx.visit.create({ data: { clinicId: session.clinicId, appointmentId } });
     });

@@ -51,6 +51,7 @@ export function AppointmentDialog(props: {
   } = useSlots(mode === 'move' ? doctorId : '', a.type?.id ?? '', date);
   // A started or finished visit stays as it is; the API refuses anything else too.
   const open = a.status === 'SCHEDULED';
+  const canStart = !open || clinicClock(a.startsAt).day <= clinicToday();
   const canNoShow =
     props.mine && open && a.kind === 'VISIT' && Date.parse(a.startsAt) <= Date.now();
 
@@ -131,7 +132,7 @@ export function AppointmentDialog(props: {
                 Перенести
               </button>
             )}
-            {props.mine && a.kind === 'VISIT' && a.status !== 'NO_SHOW' && (
+            {props.mine && a.kind === 'VISIT' && a.status !== 'NO_SHOW' && canStart && (
               <button type="button" className="primary" disabled={busy} onClick={openVisit}>
                 {open ? 'Почати прийом' : 'Переглянути прийом'}
               </button>
