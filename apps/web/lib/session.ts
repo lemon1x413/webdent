@@ -22,24 +22,19 @@ export type User = {
   role: Role;
 };
 
-export const ROLE_NAMES: Record<Role, string> = {
-  OWNER: 'Власник',
-  ADMIN: 'Адміністратор',
-  DOCTOR: 'Лікар',
-};
-
+/** `label` is the key of the section name in nav of messages/*.json. */
 type Section = { href: string; label: string; icon: LucideIcon; roles: Role[] };
 
 /** Sidebar sections; the roles mirror @Roles on the API routes each page uses. */
 export const SECTIONS: Section[] = [
-  { href: '/schedule', label: 'Розклад', icon: CalendarDays, roles: ['OWNER', 'ADMIN'] },
-  { href: '/my-schedule', label: 'Мій розклад', icon: CalendarClock, roles: ['DOCTOR'] },
-  { href: '/patients', label: 'Пацієнти', icon: Users, roles: ['OWNER', 'ADMIN', 'DOCTOR'] },
-  { href: '/doctors', label: 'Лікарі', icon: Stethoscope, roles: ['OWNER', 'ADMIN'] },
-  { href: '/admins', label: 'Адміністратори', icon: ShieldUser, roles: ['OWNER'] },
-  { href: '/billing', label: 'Оплати', icon: Receipt, roles: ['OWNER', 'ADMIN'] },
-  { href: '/price-list', label: 'Прайс-лист', icon: Tags, roles: ['OWNER'] },
-  { href: '/settings', label: 'Налаштування', icon: Settings, roles: ['OWNER'] },
+  { href: '/schedule', label: 'schedule', icon: CalendarDays, roles: ['OWNER', 'ADMIN'] },
+  { href: '/my-schedule', label: 'mySchedule', icon: CalendarClock, roles: ['DOCTOR'] },
+  { href: '/patients', label: 'patients', icon: Users, roles: ['OWNER', 'ADMIN', 'DOCTOR'] },
+  { href: '/doctors', label: 'doctors', icon: Stethoscope, roles: ['OWNER', 'ADMIN'] },
+  { href: '/admins', label: 'admins', icon: ShieldUser, roles: ['OWNER'] },
+  { href: '/billing', label: 'billing', icon: Receipt, roles: ['OWNER', 'ADMIN'] },
+  { href: '/price-list', label: 'priceList', icon: Tags, roles: ['OWNER'] },
+  { href: '/settings', label: 'settings', icon: Settings, roles: ['OWNER'] },
 ];
 
 /** A page outside every section (such as the home page) is open to all roles. */

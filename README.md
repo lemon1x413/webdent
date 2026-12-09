@@ -7,12 +7,12 @@ Roles: clinic owner, administrator, doctor.
 ## Stack
 
 - Backend: NestJS, TypeScript, PostgreSQL, Prisma
-- Frontend: Next.js, React
+- Frontend: Next.js, React, next-intl
 - Deployment: Docker Compose, nginx, Let's Encrypt
 
 ```
 apps/api      NestJS API (/api/...), Prisma schema and migrations, e2e tests
-apps/web      Next.js pages in Ukrainian
+apps/web      Next.js pages; interface texts in apps/web/messages/uk.json
 deploy/       nginx config, certificate and backup scripts for the server
 postman/      Postman collection of the main scenarios
 ```
@@ -58,6 +58,10 @@ The same checks run on every push in GitHub Actions (`.github/workflows/ci.yml`)
 - **Owner** registers the clinic at `/register`, adds administrators and doctors, sets each doctor's working hours, keeps the price list and the settings (data export, clinic deletion).
 - **Administrator** keeps patient cards, books visits from the doctors' free time, moves and cancels them, and takes payments for finished visits.
 - **Doctor** sees their own schedule, starts a visit, fills in the tooth chart, diagnosis and services, attaches X-ray images and finishes the visit; the bill then goes to the administrator.
+
+## Languages
+
+All interface texts and translated API errors are in `apps/web/messages/uk.json`. A new language is a copy of that file with the texts translated, for example `en.json`, and `LOCALE=en` in the environment of the web app (`deploy/.env` in production; rebuild the web image so it contains the new file); the code does not change.
 
 ## Production
 

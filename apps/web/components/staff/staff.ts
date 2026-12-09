@@ -9,15 +9,5 @@ export type Staff = {
 
 export type StaffRole = Staff['role'];
 
-export const STAFF_PAGES: Record<
-  StaffRole,
-  { base: string; title: string; one: string; add: string }
-> = {
-  ADMIN: {
-    base: '/admins',
-    title: 'Адміністратори',
-    one: 'адміністратора',
-    add: 'Додати адміністратора',
-  },
-  DOCTOR: { base: '/doctors', title: 'Лікарі', one: 'лікаря', add: 'Додати лікаря' },
-};
+/** The page names of each role are under staff.ADMIN and staff.DOCTOR in messages/*.json. */
+export const STAFF_BASE: Record<StaffRole, string> = { ADMIN: '/admins', DOCTOR: '/doctors' };

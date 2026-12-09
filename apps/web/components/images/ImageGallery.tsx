@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { formatDate } from '@/lib/format';
 import styles from './images.module.css';
@@ -7,6 +8,7 @@ import styles from './images.module.css';
 export type ImageInfo = { id: string; comment: string | null; createdAt: string };
 
 export function ImageGallery(props: { images: (ImageInfo & { caption?: string })[] }) {
+  const t = useTranslations('images');
   const [opened, setOpened] = useState<(typeof props.images)[number] | null>(null);
   return (
     <>
@@ -18,8 +20,8 @@ export function ImageGallery(props: { images: (ImageInfo & { caption?: string })
             className={styles.thumb}
             onClick={() => setOpened(img)}
           >
-            <img src={`/api/images/${img.id}`} alt={img.comment ?? 'Знімок'} loading="lazy" />
-            <span>{img.comment || 'Без коментаря'}</span>
+            <img src={`/api/images/${img.id}`} alt={img.comment ?? t('alt')} loading="lazy" />
+            <span>{img.comment || t('noComment')}</span>
             <small>{img.caption ?? formatDate(img.createdAt)}</small>
           </button>
         ))}
@@ -30,6 +32,8 @@ export function ImageGallery(props: { images: (ImageInfo & { caption?: string })
 }
 
 function Zoom(props: { image: ImageInfo & { caption?: string }; onClose: () => void }) {
+  const t = useTranslations('images');
+  const tc = useTranslations('common');
   const ref = useRef<HTMLDialogElement>(null);
   const [full, setFull] = useState(false);
   useEffect(() => ref.current?.showModal(), []);
@@ -39,16 +43,16 @@ function Zoom(props: { image: ImageInfo & { caption?: string }; onClose: () => v
       <div className={`${styles.frame} ${full ? styles.full : ''}`}>
         <img
           src={`/api/images/${image.id}`}
-          alt={image.comment ?? 'Знімок'}
+          alt={image.comment ?? t('alt')}
           onClick={() => setFull((f) => !f)}
-          title={full ? 'Зменшити' : 'Збільшити до реального розміру'}
+          title={full ? t('zoomOut') : t('zoomIn')}
         />
       </div>
       <form method="dialog" className={styles.caption}>
         <span>
-          {image.comment || 'Без коментаря'} · {image.caption ?? formatDate(image.createdAt)}
+          {image.comment || t('noComment')} · {image.caption ?? formatDate(image.createdAt)}
         </span>
-        <button>Закрити</button>
+        <button>{tc('close')}</button>
       </form>
     </dialog>
   );

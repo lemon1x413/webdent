@@ -2,6 +2,7 @@
 
 import { Lock, Mail } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { Field } from '@/components/Field';
@@ -11,6 +12,7 @@ import styles from '../auth.module.css';
 
 /** `next` is the page to return to (already checked by safeNext); `expired` explains why we are here. */
 export function LoginForm({ next, expired }: { next: string; expired: boolean }) {
+  const t = useTranslations('auth');
   const router = useRouter();
   useRedirectIfSignedIn(next);
   const [error, setError] = useState('');
@@ -35,9 +37,9 @@ export function LoginForm({ next, expired }: { next: string; expired: boolean })
   return (
     <>
       <form className={styles.form} onSubmit={submit}>
-        {expired && <p className={styles.notice}>Увійдіть, щоб продовжити роботу.</p>}
+        {expired && <p className={styles.notice}>{t('login.expired')}</p>}
         <Field
-          label="Електронна пошта"
+          label={t('email')}
           icon={Mail}
           name="email"
           type="email"
@@ -46,7 +48,7 @@ export function LoginForm({ next, expired }: { next: string; expired: boolean })
           required
         />
         <Field
-          label="Пароль"
+          label={t('password')}
           icon={Lock}
           name="password"
           type="password"
@@ -54,7 +56,7 @@ export function LoginForm({ next, expired }: { next: string; expired: boolean })
           required
         />
         <Link className={styles.forgot} href="/forgot-password">
-          Забули пароль?
+          {t('login.forgot')}
         </Link>
         {error && (
           <p className="error" role="alert">
@@ -62,11 +64,11 @@ export function LoginForm({ next, expired }: { next: string; expired: boolean })
           </p>
         )}
         <button className={`primary ${styles.submit}`} disabled={busy}>
-          {busy ? 'Вхід…' : 'Увійти'}
+          {busy ? t('login.busy') : t('login.submit')}
         </button>
       </form>
       <p className={styles.switch}>
-        Ще не користуєтеся WebDent? <Link href="/register">Зареєструвати клініку</Link>
+        {t('login.noAccount')} <Link href="/register">{t('login.register')}</Link>
       </p>
     </>
   );

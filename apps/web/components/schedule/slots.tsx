@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import styles from './schedule.module.css';
@@ -34,17 +35,13 @@ export function SlotPicker(props: {
   value: string;
   onChange: (start: string) => void;
 }) {
+  const t = useTranslations('schedule');
   if (!props.slots) return null;
   if (!props.slots.length) {
-    return (
-      <p className={styles.noSlots}>
-        Вільного часу немає: цього дня лікар не працює за графіком або все зайнято. Оберіть інший
-        день чи лікаря.
-      </p>
-    );
+    return <p className={styles.noSlots}>{t('noSlots')}</p>;
   }
   return (
-    <div className={styles.slots} role="group" aria-label="Вільний час">
+    <div className={styles.slots} role="group" aria-label={t('freeTime')}>
       {props.slots.map((s) => (
         <button
           key={s}

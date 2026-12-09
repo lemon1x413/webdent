@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft, Eye, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
@@ -9,6 +10,8 @@ import type { Service } from './PriceList';
 import styles from '../page.module.css';
 
 export function ServiceForm({ id }: { id?: string }) {
+  const t = useTranslations('priceList');
+  const tc = useTranslations('common');
   const router = useRouter();
   const [service, setService] = useState<Service | null>(null);
   const [error, setError] = useState('');
@@ -21,11 +24,11 @@ export function ServiceForm({ id }: { id?: string }) {
       (all) => {
         const found = all.find((s) => s.id === id);
         if (found) setService(found);
-        else setError('Послугу не знайдено. Можливо, її вже видалено.');
+        else setError(t('notFound'));
       },
       (e: ApiError) => setError(e.message),
     );
-  }, [id]);
+  }, [id, t]);
 
   async function send(action: () => Promise<unknown>) {
     setBusy(true);
@@ -50,12 +53,7 @@ export function ServiceForm({ id }: { id?: string }) {
   }
 
   function remove() {
-    if (
-      service &&
-      window.confirm(
-        `Видалити послугу «${service.name}»? Якщо її вже додавали до прийомів, вона лише зникне з вибору, а рахунки її збережуть.`,
-      )
-    )
+    if (service && window.confirm(t('confirmRemove', { name: service.name })))
       void send(() => api(`/price-list/${service.id}`, { method: 'DELETE' }));
   }
 
@@ -63,16 +61,16 @@ export function ServiceForm({ id }: { id?: string }) {
 
   return (
     <>
-      <h1>Прайс-лист</h1>
+      <h1>{t('title')}</h1>
       <form onSubmit={submit}>
         <div className={`card ${styles.toolbar}`}>
           <Link className={styles.back} href="/price-list">
             <ChevronLeft size={18} aria-hidden />
-            {id ? (service?.name ?? '') : 'Нова послуга'}
+            {id ? (service?.name ?? '') : t('new')}
           </Link>
           <button className="primary" disabled={busy || (!!id && !service)}>
             <Check size={18} aria-hidden />
-            {id ? 'Зберегти зміни' : 'Додати'}
+            {id ? tc('saveChanges') : tc('add')}
           </button>
         </div>
         <div className={`card ${styles.form}`}>
@@ -83,18 +81,13 @@ export function ServiceForm({ id }: { id?: string }) {
           )}
           {(!id || service) && (
             <>
-              {service?.hidden && (
-                <p className={styles.hint}>
-                  Послугу приховано: лікарі не бачать її у виборі, рахунки старих прийомів її
-                  зберігають.
-                </p>
-              )}
+              {service?.hidden && <p className={styles.hint}>{t('hiddenNotice')}</p>}
               <label>
-                Назва послуги
+                {t('name')}
                 <input name="name" defaultValue={service?.name} maxLength={200} required />
               </label>
               <label>
-                Ціна, грн
+                {t('priceUah')}
                 <input
                   name="price"
                   type="number"
@@ -104,18 +97,16 @@ export function ServiceForm({ id }: { id?: string }) {
                   defaultValue={service?.price}
                   required
                 />
-                <span className={styles.hint}>
-                  Нова ціна діє для нових прийомів; уже складені рахунки не зміняться.
-                </span>
+                <span className={styles.hint}>{t('priceHint')}</span>
               </label>
               <label>
-                Опис
+                {t('description')}
                 <textarea
                   name="description"
                   rows={4}
                   maxLength={1000}
                   defaultValue={service?.description ?? ''}
-                  placeholder="Що входить у послугу"
+                  placeholder={t('descriptionPlaceholder')}
                 />
               </label>
               {service &&
@@ -134,7 +125,7 @@ export function ServiceForm({ id }: { id?: string }) {
                     }
                   >
                     <Eye size={16} aria-hidden />
-                    Повернути до прайс-листа
+                    {t('restore')}
                   </button>
                 ) : (
                   <button
@@ -144,7 +135,7 @@ export function ServiceForm({ id }: { id?: string }) {
                     disabled={busy}
                   >
                     <Trash2 size={16} aria-hidden />
-                    Видалити послугу
+                    {t('remove')}
                   </button>
                 ))}
             </>

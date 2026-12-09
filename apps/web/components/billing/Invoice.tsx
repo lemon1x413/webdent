@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
@@ -20,6 +21,7 @@ type InvoiceData = {
 };
 
 export function Invoice({ visitId }: { visitId: string }) {
+  const t = useTranslations('billing');
   const router = useRouter();
   const [invoice, setInvoice] = useState<InvoiceData | null>(null);
   const [error, setError] = useState('');
@@ -46,16 +48,18 @@ export function Invoice({ visitId }: { visitId: string }) {
 
   return (
     <>
-      <h1>Оплати</h1>
+      <h1>{t('title')}</h1>
       <div className={`card ${styles.toolbar}`}>
         <Link className={styles.back} href="/billing">
           <ChevronLeft size={18} aria-hidden />
-          {invoice?.patient.fullName ?? 'Рахунок'}
+          {invoice?.patient.fullName ?? t('invoice')}
         </Link>
         {invoice && (
           <span>
-            {formatDate(invoice.startsAt)} {formatTime(invoice.startsAt)}, лікар{' '}
-            {invoice.doctor.fullName}
+            {t('doctorLine', {
+              when: `${formatDate(invoice.startsAt)} ${formatTime(invoice.startsAt)}`,
+              doctor: invoice.doctor.fullName,
+            })}
           </span>
         )}
       </div>
@@ -66,14 +70,14 @@ export function Invoice({ visitId }: { visitId: string }) {
       )}
       {invoice && (
         <section className={`card ${styles.table}`}>
-          <h2 className={styles.sectionTitle}>Рахунок за прийом</h2>
+          <h2 className={styles.sectionTitle}>{t('invoiceTitle')}</h2>
           <table>
             <thead>
               <tr>
-                <th>Послуга</th>
-                <th>Ціна</th>
-                <th>К-сть</th>
-                <th>Сума</th>
+                <th>{t('service')}</th>
+                <th>{t('price')}</th>
+                <th>{t('quantity')}</th>
+                <th>{t('total')}</th>
               </tr>
             </thead>
             <tbody>
@@ -88,20 +92,20 @@ export function Invoice({ visitId }: { visitId: string }) {
             </tbody>
             <tfoot>
               <tr className={styles.total}>
-                <th colSpan={3}>До сплати</th>
+                <th colSpan={3}>{t('due')}</th>
                 <th>{formatMoney(invoice.total)}</th>
               </tr>
             </tfoot>
           </table>
           {invoice.paymentStatus === 'PAID' ? (
             <p className={styles.paid}>
-              <Check size={18} aria-hidden /> Оплачено
+              <Check size={18} aria-hidden /> {t('paid')}
             </p>
           ) : (
             <form className={styles.pay} onSubmit={pay}>
               <fieldset>
-                <legend>Спосіб оплати</legend>
-                {Object.entries(METHODS).map(([value, label]) => (
+                <legend>{t('methodLegend')}</legend>
+                {METHODS.map((value) => (
                   <label key={value}>
                     <input
                       type="radio"
@@ -109,13 +113,13 @@ export function Invoice({ visitId }: { visitId: string }) {
                       value={value}
                       defaultChecked={value === 'CASH'}
                     />
-                    {label}
+                    {t(`methods.${value}`)}
                   </label>
                 ))}
               </fieldset>
               <button className="primary" disabled={busy}>
                 <Check size={18} aria-hidden />
-                Позначити як оплачено
+                {t('markPaid')}
               </button>
             </form>
           )}

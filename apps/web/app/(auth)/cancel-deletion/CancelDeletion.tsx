@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import styles from '../auth.module.css';
 
 export function CancelDeletion({ token }: { token: string }) {
+  const t = useTranslations('auth');
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,29 +32,24 @@ export function CancelDeletion({ token }: { token: string }) {
     return (
       <>
         <p className={styles.notice} role="status">
-          {done
-            ? 'Видалення скасовано. Клініка працює як раніше, усі працівники можуть увійти.'
-            : 'Посилання неповне. Відкрийте його з листа ще раз.'}
+          {done ? t('cancelDeletion.done') : t('badLink')}
         </p>
         <p className={styles.switch}>
-          <Link href="/login">Перейти до входу</Link>
+          <Link href="/login">{t('toLogin')}</Link>
         </p>
       </>
     );
 
   return (
     <div className={styles.form}>
-      <p className={styles.notice}>
-        Клініку заплановано на видалення. Поки цей строк не минув, видалення можна скасувати: дані
-        залишаться, вхід відновиться.
-      </p>
+      <p className={styles.notice}>{t('cancelDeletion.intro')}</p>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
       <button className={`primary ${styles.submit}`} disabled={busy} onClick={cancel}>
-        {busy ? 'Скасування…' : 'Скасувати видалення'}
+        {busy ? t('cancelDeletion.busy') : t('cancelDeletion.submit')}
       </button>
     </div>
   );

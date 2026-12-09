@@ -2,6 +2,7 @@
 
 import { Mail } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { Field } from '@/components/Field';
 import { ApiError, api } from '@/lib/api';
@@ -9,6 +10,7 @@ import styles from '../auth.module.css';
 
 /** The answer is the same whether the email exists or not. */
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,16 +33,13 @@ export default function ForgotPasswordPage() {
     <>
       {sent ? (
         <p className={styles.notice} role="status">
-          Якщо ця пошта зареєстрована, ми надіслали на неї лист із посиланням. Посилання діє 1
-          годину.
+          {t('forgot.sent')}
         </p>
       ) : (
         <form className={styles.form} onSubmit={submit}>
-          <p className={styles.notice}>
-            Вкажіть пошту, і ми надішлемо посилання для нового пароля.
-          </p>
+          <p className={styles.notice}>{t('forgot.intro')}</p>
           <Field
-            label="Електронна пошта"
+            label={t('email')}
             icon={Mail}
             name="email"
             type="email"
@@ -54,12 +53,12 @@ export default function ForgotPasswordPage() {
             </p>
           )}
           <button className={`primary ${styles.submit}`} disabled={busy}>
-            {busy ? 'Надсилання…' : 'Надіслати посилання'}
+            {busy ? t('forgot.busy') : t('forgot.submit')}
           </button>
         </form>
       )}
       <p className={styles.switch}>
-        <Link href="/login">Повернутися до входу</Link>
+        <Link href="/login">{t('forgot.back')}</Link>
       </p>
     </>
   );

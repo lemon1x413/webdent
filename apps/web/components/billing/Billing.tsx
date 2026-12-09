@@ -2,6 +2,7 @@
 
 import { Receipt } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { addDays, clinicToday } from '@/lib/clinic-time';
@@ -25,9 +26,12 @@ type Payment = {
   visit: { id: string; appointment: { patient: Person } };
 };
 
-export const METHODS = { CASH: 'Готівка', CARD: 'Картка' } as const;
+/** Names are under billing.methods in messages/*.json. */
+export const METHODS = ['CASH', 'CARD'] as const;
 
 export function Billing() {
+  const t = useTranslations('billing');
+  const tc = useTranslations('common');
   const [unpaid, setUnpaid] = useState<Unpaid[] | null>(null);
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [error, setError] = useState('');
@@ -49,24 +53,24 @@ export function Billing() {
 
   return (
     <>
-      <h1>Оплати</h1>
+      <h1>{t('title')}</h1>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
       <section className={`card ${styles.table}`}>
-        <h2 className={styles.sectionTitle}>Очікують оплати</h2>
-        {unpaid?.length === 0 && <p className={styles.empty}>Неоплачених прийомів немає.</p>}
+        <h2 className={styles.sectionTitle}>{t('awaiting')}</h2>
+        {unpaid?.length === 0 && <p className={styles.empty}>{t('noUnpaid')}</p>}
         {!!unpaid?.length && (
           <table>
             <thead>
               <tr>
-                <th>Дата прийому</th>
-                <th>Пацієнт</th>
-                <th>Лікар</th>
-                <th>Сума</th>
-                <th aria-label="Дії" />
+                <th>{t('visitDate')}</th>
+                <th>{t('patient')}</th>
+                <th>{tc('doctor')}</th>
+                <th>{t('total')}</th>
+                <th aria-label={tc('actions')} />
               </tr>
             </thead>
             <tbody>
@@ -81,7 +85,7 @@ export function Billing() {
                   <td className={styles.actions}>
                     <Link className="button primary" href={`/billing/${v.id}`}>
                       <Receipt size={16} aria-hidden />
-                      Рахунок
+                      {t('invoice')}
                     </Link>
                   </td>
                 </tr>
@@ -93,29 +97,29 @@ export function Billing() {
 
       <section className={`card ${styles.table} ${styles.section}`}>
         <div className={styles.toolbar}>
-          <h2 className={styles.sectionTitle}>Історія оплат</h2>
+          <h2 className={styles.sectionTitle}>{t('history')}</h2>
           <div className={styles.period}>
             <label>
-              З
+              {t('from')}
               <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
             </label>
             <label>
-              по
+              {t('to')}
               <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
             </label>
           </div>
         </div>
-        {payments?.length === 0 && <p className={styles.empty}>За цей період оплат немає.</p>}
+        {payments?.length === 0 && <p className={styles.empty}>{t('noPayments')}</p>}
         {!!payments?.length && (
           <table>
             <thead>
               <tr>
-                <th>Оплачено</th>
-                <th>Пацієнт</th>
-                <th>Спосіб</th>
-                <th>Прийняв</th>
-                <th>Сума</th>
-                <th aria-label="Дії" />
+                <th>{t('paidAt')}</th>
+                <th>{t('patient')}</th>
+                <th>{t('method')}</th>
+                <th>{t('receivedBy')}</th>
+                <th>{t('total')}</th>
+                <th aria-label={tc('actions')} />
               </tr>
             </thead>
             <tbody>
@@ -125,12 +129,12 @@ export function Billing() {
                     {formatDate(p.paidAt)} {formatTime(p.paidAt)}
                   </td>
                   <td>{p.visit.appointment.patient.fullName}</td>
-                  <td>{METHODS[p.method]}</td>
+                  <td>{t(`methods.${p.method}`)}</td>
                   <td>{p.receivedBy.fullName}</td>
                   <td>{formatMoney(p.amount)}</td>
                   <td className={styles.actions}>
                     <Link className="button" href={`/billing/${p.visit.id}`}>
-                      Рахунок
+                      {t('invoice')}
                     </Link>
                   </td>
                 </tr>
@@ -138,7 +142,7 @@ export function Billing() {
             </tbody>
             <tfoot>
               <tr className={styles.total}>
-                <th colSpan={4}>Разом за період</th>
+                <th colSpan={4}>{t('periodTotal')}</th>
                 <th colSpan={2}>{formatMoney(String(received / 100))}</th>
               </tr>
             </tfoot>

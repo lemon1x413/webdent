@@ -2,17 +2,21 @@
 
 import { Check, ChevronLeft, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
-import { STAFF_PAGES, type Staff, type StaffRole } from './staff';
+import { STAFF_BASE, type Staff, type StaffRole } from './staff';
 import styles from '../page.module.css';
 import { WorkingHours } from './WorkingHours';
 
 const PHONE_INPUT = String.raw`\+?[\d \(\)\-]{10,20}`;
 
 export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
-  const page = STAFF_PAGES[role];
+  const t = useTranslations('staff');
+  const tc = useTranslations('common');
+  const tp = useTranslations(`staff.${role}`);
+  const base = STAFF_BASE[role];
   const router = useRouter();
   const [person, setPerson] = useState<Staff | null>(null);
   const [error, setError] = useState('');
@@ -25,11 +29,11 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
       (all) => {
         const found = all.find((s) => s.id === id);
         if (found) setPerson(found);
-        else setError('Не знайдено. Можливо, запис уже видалено.');
+        else setError(tc('notFound'));
       },
       (e: ApiError) => setError(e.message),
     );
-  }, [id, role]);
+  }, [id, role, tc]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,11 +53,11 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
     try {
       if (id) {
         await api(`/staff/${id}`, { method: 'PATCH', body });
-        router.push(page.base);
+        router.push(base);
       } else {
         const created = await api<Staff>('/staff', { body: { ...body, role } });
         // A new doctor has no working hours yet, and without them nobody can book this doctor.
-        router.push(role === 'DOCTOR' ? `${page.base}/${created.id}` : page.base);
+        router.push(role === 'DOCTOR' ? `${base}/${created.id}` : base);
       }
     } catch (e) {
       setError((e as ApiError).message);
@@ -62,37 +66,34 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
   }
 
   async function remove() {
-    if (
-      !person ||
-      !window.confirm(`Видалити ${page.one} ${person.fullName}? Доступ до системи буде закрито.`)
-    )
+    if (!person || !window.confirm(t('confirmRemove', { one: tp('one'), name: person.fullName })))
       return;
     setBusy(true);
     setError('');
     try {
       await api(`/staff/${person.id}`, { method: 'DELETE' });
-      router.push(page.base);
+      router.push(base);
     } catch (e) {
       setError((e as ApiError).message);
       setBusy(false);
     }
   }
 
-  const title = id ? (person?.fullName ?? '') : page.add;
+  const title = id ? (person?.fullName ?? '') : tp('add');
   if (id && !person && !error) return null;
 
   return (
     <>
-      <h1>{page.title}</h1>
+      <h1>{tp('title')}</h1>
       <form onSubmit={submit}>
         <div className={`card ${styles.toolbar}`}>
-          <Link className={styles.back} href={page.base}>
+          <Link className={styles.back} href={base}>
             <ChevronLeft size={18} aria-hidden />
             {title}
           </Link>
           <button className="primary" disabled={busy || (!!id && !person)}>
             <Check size={18} aria-hidden />
-            {id ? 'Зберегти зміни' : 'Додати'}
+            {id ? tc('saveChanges') : tc('add')}
           </button>
         </div>
         <div className={`card ${styles.form}`}>
@@ -104,22 +105,22 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
           {(!id || person) && (
             <>
               <label>
-                ПІБ
+                {tc('fullName')}
                 <input name="fullName" defaultValue={person?.fullName} maxLength={200} required />
               </label>
               {role === 'DOCTOR' && (
                 <label>
-                  Спеціалізація
+                  {tc('specialization')}
                   <input
                     name="specialization"
                     defaultValue={person?.specialization ?? ''}
                     maxLength={100}
-                    placeholder="Стоматолог-терапевт"
+                    placeholder={t('specializationPlaceholder')}
                   />
                 </label>
               )}
               <label>
-                Телефон
+                {tc('phone')}
                 <input
                   name="phone"
                   type="tel"
@@ -127,11 +128,11 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
                   placeholder="050 123 45 67"
                   // Rough check so the browser names the field; the API checks the digit count.
                   pattern={PHONE_INPUT}
-                  title="Номер з 10–15 цифр, наприклад 050 123 45 67"
+                  title={tc('phoneTitle')}
                 />
               </label>
               <label>
-                Електронна пошта
+                {tc('email')}
                 <input
                   name="email"
                   type="email"
@@ -141,7 +142,7 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
                 />
               </label>
               <label>
-                {id ? 'Новий пароль' : 'Пароль'}
+                {id ? t('newPassword') : t('password')}
                 <input
                   name="password"
                   type="password"
@@ -150,11 +151,7 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
                   maxLength={128}
                   required={!id}
                 />
-                <span className={styles.hint}>
-                  {id
-                    ? 'Залиште порожнім, щоб не змінювати. Новий пароль завершить усі сеанси цієї людини.'
-                    : 'Щонайменше 8 символів. Передайте його працівникові особисто.'}
-                </span>
+                <span className={styles.hint}>{id ? t('newPasswordHint') : t('passwordHint')}</span>
               </label>
               {person && (
                 <button
@@ -164,7 +161,7 @@ export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
                   disabled={busy}
                 >
                   <Trash2 size={16} aria-hidden />
-                  Видалити {page.one}
+                  {t('remove', { one: tp('one') })}
                 </button>
               )}
             </>

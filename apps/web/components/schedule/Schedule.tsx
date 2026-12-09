@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
@@ -9,7 +10,7 @@ import { addDays, clinicClock, clinicToday, weekdayOf } from '@/lib/clinic-time'
 import { formatTime } from '@/lib/format';
 import { useUser } from '@/lib/session';
 import type { Staff } from '../staff/staff';
-import { type Appointment, AppointmentDialog, STATUS } from './AppointmentDialog';
+import { type Appointment, AppointmentDialog } from './AppointmentDialog';
 import styles from './schedule.module.css';
 
 type View = 'day' | 'week';
@@ -21,15 +22,16 @@ const HOUR_PX = 80;
 const DAY_START = 8 * 60;
 const DAY_END = 20 * 60;
 
-const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
-
-const label = (day: string) => `${WEEKDAYS[weekdayOf(day) - 1]} ${day.slice(8)}.${day.slice(5, 7)}`;
-
 /**
  * Figma «WeeklySchedule» (FR-9): the day of every doctor side by side, or one doctor's week.
  * A doctor gets «DoctorSchedule» from the same grid: only their own column, nothing to book.
  */
 export function Schedule(props: { date?: string; view: View; doctorId?: string }) {
+  const t = useTranslations('schedule');
+  const tc = useTranslations('common');
+  const tDay = useTranslations('weekdays.short');
+  const label = (day: string) =>
+    `${tDay(String(weekdayOf(day)))} ${day.slice(8)}.${day.slice(5, 7)}`;
   const router = useRouter();
   const user = useUser();
   const mine = user.role === 'DOCTOR';
@@ -106,27 +108,35 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
 
   return (
     <>
-      <h1>{mine ? 'Мій розклад' : 'Розклад'}</h1>
+      <h1>{mine ? t('mine') : t('title')}</h1>
       <div className={`card ${styles.toolbar}`}>
         <div className={styles.dates}>
-          <Link className="button" href={href({ date: addDays(date, -step) })} aria-label="Назад">
+          <Link
+            className="button"
+            href={href({ date: addDays(date, -step) })}
+            aria-label={t('previous')}
+          >
             <ChevronLeft size={18} aria-hidden />
           </Link>
           <span className={styles.range}>
             {range}
             {view === 'day' && `.${date.slice(0, 4)}`}
           </span>
-          <Link className="button" href={href({ date: addDays(date, step) })} aria-label="Далі">
+          <Link
+            className="button"
+            href={href({ date: addDays(date, step) })}
+            aria-label={t('next')}
+          >
             <ChevronRight size={18} aria-hidden />
           </Link>
           <Link className="button" href={href({ date: today })}>
-            Сьогодні
+            {t('today')}
           </Link>
         </div>
         <div className={styles.dates}>
           {view === 'week' && !mine && doctors && (
             <select
-              aria-label="Лікар"
+              aria-label={tc('doctor')}
               value={doctorId}
               onChange={(e) => router.push(href({ doctor: e.target.value }))}
             >
@@ -143,15 +153,15 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
               href={`/schedule/new?date=${date}${view === 'week' && doctorId ? `&doctor=${doctorId}` : ''}`}
             >
               <Plus size={18} aria-hidden />
-              Записати
+              {t('book')}
             </Link>
           )}
-          <nav className={styles.views} aria-label="Вигляд">
+          <nav className={styles.views} aria-label={t('views')}>
             <Link href={href({ view: 'day' })} aria-current={view === 'day' ? 'page' : undefined}>
-              День
+              {t('day')}
             </Link>
             <Link href={href({ view: 'week' })} aria-current={view === 'week' ? 'page' : undefined}>
-              Тиждень
+              {t('week')}
             </Link>
           </nav>
         </div>
@@ -159,7 +169,7 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
       {error && <p className="error">{error}</p>}
       {doctors?.length === 0 && (
         <p className={`card ${styles.empty}`}>
-          У клініці ще немає лікарів. <Link href="/doctors/new">Додати лікаря</Link>
+          {t('noDoctors')} <Link href="/doctors/new">{t('addDoctor')}</Link>
         </p>
       )}
       {!!columns.length && (
@@ -231,9 +241,11 @@ function Block(props: {
   style: CSSProperties;
   onOpen: () => void;
 }) {
+  const t = useTranslations('schedule');
+  const tStatus = useTranslations('appointmentStatus');
   const { a, short, style, onOpen } = props;
   const visit = a.kind === 'VISIT' && a.patient;
-  const name = visit ? a.patient!.fullName : a.note || 'Перерва';
+  const name = visit ? a.patient!.fullName : a.note || t('break');
   return (
     <button
       type="button"
@@ -242,7 +254,7 @@ function Block(props: {
       onClick={onOpen}
       title={
         visit
-          ? [a.patient!.fullName, a.patient!.phone, STATUS[a.status], a.note]
+          ? [a.patient!.fullName, a.patient!.phone, tStatus(a.status), a.note]
               .filter(Boolean)
               .join('\n')
           : undefined

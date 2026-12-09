@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
@@ -36,6 +37,9 @@ type Line = Visit['services'][number];
 const kop = (price: string) => Math.round(Number(price) * 100);
 
 export function VisitPage({ id }: { id: string }) {
+  const t = useTranslations('visit');
+  const tc = useTranslations('common');
+  const ti = useTranslations('images');
   const user = useUser();
   const [visit, setVisit] = useState<Visit | null>(null);
   const [chart, setChart] = useState<Chart>({});
@@ -94,7 +98,7 @@ export function VisitPage({ id }: { id: string }) {
   };
 
   async function save(finish: boolean) {
-    if (finish && !confirm('Завершити прийом? Після цього змінити його вже не можна.')) return;
+    if (finish && !confirm(t('confirmFinish'))) return;
     setBusy(true);
     setError('');
     setSaved('');
@@ -112,7 +116,7 @@ export function VisitPage({ id }: { id: string }) {
       });
       if (finish) v = await api<Visit>(`/visits/${id}/complete`, { method: 'POST' });
       load(v);
-      setSaved(finish ? 'Прийом завершено. Рахунок передано адміністратору.' : 'Збережено.');
+      setSaved(finish ? t('finished') : t('saved'));
     } catch (e) {
       setError((e as ApiError).message);
     }
@@ -121,7 +125,7 @@ export function VisitPage({ id }: { id: string }) {
 
   return (
     <>
-      <h1>Прийом</h1>
+      <h1>{t('title')}</h1>
       <div className={`card ${page.toolbar}`}>
         <Link className={page.back} href={`/patients/${a.patient.id}`}>
           <ChevronLeft size={18} aria-hidden />
@@ -130,7 +134,7 @@ export function VisitPage({ id }: { id: string }) {
         <span className={styles.muted}>
           {formatDate(a.startsAt)}, {formatTime(a.startsAt)} · {a.doctor.fullName}
           {a.type && ` · ${a.type.name}`}
-          {visit.completedAt && ' · Завершено'}
+          {visit.completedAt && ` · ${t('completed')}`}
         </span>
       </div>
       {error && (
@@ -139,7 +143,7 @@ export function VisitPage({ id }: { id: string }) {
         </p>
       )}
       <section className="card">
-        <h2 className={styles.title}>Зубна формула</h2>
+        <h2 className={styles.title}>{t('chart')}</h2>
         <ToothChart
           chart={chart}
           onChange={
@@ -154,15 +158,15 @@ export function VisitPage({ id }: { id: string }) {
       </section>
       <div className={styles.bottom}>
         <section className="card">
-          <h2 className={styles.title}>Надані послуги</h2>
+          <h2 className={styles.title}>{t('services')}</h2>
           <div className={styles.lines}>
             <table>
               <thead>
                 <tr>
-                  <th>Послуга</th>
-                  <th>К-сть</th>
-                  <th>Ціна</th>
-                  <th>Сума</th>
+                  <th>{t('service')}</th>
+                  <th>{t('quantity')}</th>
+                  <th>{t('price')}</th>
+                  <th>{t('sum')}</th>
                   {editable && <th />}
                 </tr>
               </thead>
@@ -179,7 +183,7 @@ export function VisitPage({ id }: { id: string }) {
                           max={32}
                           // 0 stands for a field cleared while typing; it becomes 1 on leaving it.
                           value={l.quantity || ''}
-                          aria-label={`Кількість: ${l.name}`}
+                          aria-label={t('quantityOf', { name: l.name })}
                           onChange={(e) =>
                             change(
                               l.serviceId,
@@ -199,7 +203,7 @@ export function VisitPage({ id }: { id: string }) {
                         <button
                           type="button"
                           className="danger"
-                          aria-label={`Прибрати: ${l.name}`}
+                          aria-label={t('removeLine', { name: l.name })}
                           onClick={() => change(l.serviceId, null)}
                         >
                           <Trash2 size={16} aria-hidden />
@@ -211,15 +215,15 @@ export function VisitPage({ id }: { id: string }) {
               </tbody>
             </table>
           </div>
-          {!lines.length && <p className={styles.muted}>Послуг ще немає.</p>}
+          {!lines.length && <p className={styles.muted}>{t('noServices')}</p>}
           {editable && (
             <div className={styles.add}>
               <select
-                aria-label="Послуга з прайс-листа"
+                aria-label={t('fromPriceList')}
                 value={adding}
                 onChange={(e) => setAdding(e.target.value)}
               >
-                <option value="">— послуга з прайс-листа —</option>
+                <option value="">{t('choosePriceList')}</option>
                 {priceList.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} — {formatMoney(s.price)}
@@ -228,14 +232,14 @@ export function VisitPage({ id }: { id: string }) {
               </select>
               <button type="button" onClick={add} disabled={!adding}>
                 <Plus size={18} aria-hidden />
-                Додати
+                {tc('add')}
               </button>
             </div>
           )}
         </section>
         <section className={`card ${styles.side}`}>
           <label>
-            Діагноз і опис прийому
+            {t('diagnosis')}
             <textarea
               value={diagnosis}
               onChange={(e) => {
@@ -248,24 +252,25 @@ export function VisitPage({ id }: { id: string }) {
             />
           </label>
           <p className={styles.total}>
-            Разом: <strong>{formatMoney(editable ? String(total / 100) : visit.total)}</strong>
+            {t('total')}{' '}
+            <strong>{formatMoney(editable ? String(total / 100) : visit.total)}</strong>
           </p>
           {saved && <p className={styles.saved}>{saved}</p>}
           {editable && (
             <div className={styles.actions}>
               <button type="button" onClick={() => save(false)} disabled={busy}>
-                Зберегти
+                {tc('save')}
               </button>
               <button type="button" className="primary" onClick={() => save(true)} disabled={busy}>
                 <Check size={18} aria-hidden />
-                Завершити прийом
+                {t('finish')}
               </button>
             </div>
           )}
         </section>
       </div>
       <section className={`card ${images.section}`}>
-        <h2 className={images.title}>Знімки</h2>
+        <h2 className={images.title}>{ti('title')}</h2>
         {/* Images may come after the visit ends too, e.g. an X-ray taken later the same day. */}
         {isDoctor && (
           <ImageUpload
@@ -281,7 +286,7 @@ export function VisitPage({ id }: { id: string }) {
         {visit.images.length ? (
           <ImageGallery images={visit.images} />
         ) : (
-          <p className={images.muted}>Знімків до цього прийому немає.</p>
+          <p className={images.muted}>{t('noImages')}</p>
         )}
       </section>
     </>

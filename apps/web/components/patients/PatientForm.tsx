@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
@@ -18,6 +19,8 @@ const PHONE_INPUT = String.raw`\+?[\d \(\)\-]{10,20}`;
  * creates when `id` is missing, edits otherwise. Doctors see the card without a save button.
  */
 export function PatientForm({ id }: { id?: string }) {
+  const t = useTranslations('patients');
+  const tc = useTranslations('common');
   const router = useRouter();
   const canEdit = useUser().role !== 'DOCTOR';
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -63,17 +66,17 @@ export function PatientForm({ id }: { id?: string }) {
 
   return (
     <>
-      <h1>Пацієнти</h1>
+      <h1>{t('title')}</h1>
       <form onSubmit={submit}>
         <div className={`card ${styles.toolbar}`}>
           <Link className={styles.back} href="/patients">
             <ChevronLeft size={18} aria-hidden />
-            {patient?.fullName ?? 'Новий пацієнт'}
+            {patient?.fullName ?? t('new')}
           </Link>
           {canEdit && (
             <button className="primary" disabled={busy}>
               <Check size={18} aria-hidden />
-              {id ? 'Зберегти зміни' : 'Додати'}
+              {id ? tc('saveChanges') : tc('add')}
             </button>
           )}
         </div>
@@ -86,32 +89,31 @@ export function PatientForm({ id }: { id?: string }) {
           )}
           {duplicateId && (
             <p className="error" role="alert">
-              Пацієнт з цим номером телефону вже є.{' '}
-              <Link href={`/patients/${duplicateId}`}>Відкрити його картку</Link>
+              {t('duplicate')} <Link href={`/patients/${duplicateId}`}>{t('openCard')}</Link>
             </p>
           )}
           <label>
-            ПІБ
+            {tc('fullName')}
             <input name="fullName" defaultValue={patient?.fullName} maxLength={200} required />
           </label>
           <label>
-            Телефон
+            {tc('phone')}
             <input
               name="phone"
               type="tel"
               defaultValue={patient?.phone}
               placeholder="050 123 45 67"
               pattern={PHONE_INPUT}
-              title="Номер з 10–15 цифр, наприклад 050 123 45 67"
+              title={tc('phoneTitle')}
               required
             />
           </label>
           <label>
-            Електронна пошта
+            {tc('email')}
             <input name="email" type="email" defaultValue={patient?.email ?? ''} maxLength={254} />
           </label>
           <label>
-            Дата народження
+            {t('birthDate')}
             <input
               name="birthDate"
               type="date"
@@ -119,9 +121,9 @@ export function PatientForm({ id }: { id?: string }) {
             />
           </label>
           <label>
-            Нотатки
+            {t('notes')}
             <textarea name="notes" defaultValue={patient?.notes ?? ''} maxLength={2000} rows={3} />
-            <span className={styles.hint}>Алергії, побажання, інше важливе для прийому.</span>
+            <span className={styles.hint}>{t('notesHint')}</span>
           </label>
         </fieldset>
       </form>

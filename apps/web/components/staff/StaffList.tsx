@@ -2,13 +2,16 @@
 
 import { Pencil, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
-import { STAFF_PAGES, type Staff, type StaffRole } from './staff';
+import { STAFF_BASE, type Staff, type StaffRole } from './staff';
 import styles from '../page.module.css';
 
 export function StaffList({ role }: { role: StaffRole }) {
-  const page = STAFF_PAGES[role];
+  const t = useTranslations('common');
+  const tp = useTranslations(`staff.${role}`);
+  const base = STAFF_BASE[role];
   const [staff, setStaff] = useState<Staff[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -24,37 +27,37 @@ export function StaffList({ role }: { role: StaffRole }) {
 
   return (
     <>
-      <h1>{page.title}</h1>
+      <h1>{tp('title')}</h1>
       <div className={`card ${styles.toolbar}`}>
         <label className={styles.search}>
           <Search size={18} aria-hidden />
           <input
             type="search"
-            placeholder="Пошук за ПІБ"
-            aria-label="Пошук за ПІБ"
+            placeholder={t('searchByName')}
+            aria-label={t('searchByName')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
-        <Link className="button primary" href={`${page.base}/new`}>
+        <Link className="button primary" href={`${base}/new`}>
           <Plus size={18} aria-hidden />
-          {page.add}
+          {tp('add')}
         </Link>
       </div>
       <div className={`card ${styles.table}`}>
         {error && <p className="error">{error}</p>}
         {shown?.length === 0 && (
-          <p className={styles.empty}>{search ? 'Нікого не знайдено.' : 'Ще нікого не додано.'}</p>
+          <p className={styles.empty}>{search ? t('nobodyFound') : t('noneYet')}</p>
         )}
         {!!shown?.length && (
           <table>
             <thead>
               <tr>
-                <th>ПІБ</th>
-                {role === 'DOCTOR' && <th>Спеціалізація</th>}
-                <th>Телефон</th>
-                <th>Електронна пошта</th>
-                <th aria-label="Дії" />
+                <th>{t('fullName')}</th>
+                {role === 'DOCTOR' && <th>{t('specialization')}</th>}
+                <th>{t('phone')}</th>
+                <th>{t('email')}</th>
+                <th aria-label={t('actions')} />
               </tr>
             </thead>
             <tbody>
@@ -65,9 +68,9 @@ export function StaffList({ role }: { role: StaffRole }) {
                   <td>{s.phone ?? '—'}</td>
                   <td>{s.email}</td>
                   <td className={styles.actions}>
-                    <Link className="button" href={`${page.base}/${s.id}`}>
+                    <Link className="button" href={`${base}/${s.id}`}>
                       <Pencil size={16} aria-hidden />
-                      Редагувати
+                      {t('edit')}
                     </Link>
                   </td>
                 </tr>

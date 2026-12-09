@@ -2,12 +2,14 @@
 
 import { Lock } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Field } from '@/components/Field';
 import { ApiError, api } from '@/lib/api';
 import styles from '../auth.module.css';
 
 export function ResetPasswordForm({ token }: { token: string }) {
+  const t = useTranslations('auth');
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,7 +21,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     if (form.get('newPassword') !== form.get('repeat')) {
-      setError('Паролі не збігаються.');
+      setError(t('reset.mismatch'));
       return;
     }
     setBusy(true);
@@ -40,12 +42,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
     return (
       <>
         <p className={styles.notice} role="status">
-          {done
-            ? 'Пароль змінено. Увійдіть з новим паролем.'
-            : 'Посилання неповне. Відкрийте його з листа ще раз.'}
+          {done ? t('reset.done') : t('badLink')}
         </p>
         <p className={styles.switch}>
-          <Link href="/login">Перейти до входу</Link>
+          <Link href="/login">{t('toLogin')}</Link>
         </p>
       </>
     );
@@ -53,18 +53,18 @@ export function ResetPasswordForm({ token }: { token: string }) {
   return (
     <form className={styles.form} onSubmit={submit}>
       <Field
-        label="Новий пароль"
+        label={t('reset.newPassword')}
         icon={Lock}
         name="newPassword"
         type="password"
         autoComplete="new-password"
         minLength={8}
         maxLength={128}
-        hint="Щонайменше 8 символів."
+        hint={t('passwordHint')}
         required
       />
       <Field
-        label="Повторіть пароль"
+        label={t('reset.repeat')}
         icon={Lock}
         name="repeat"
         type="password"
@@ -77,7 +77,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </p>
       )}
       <button className={`primary ${styles.submit}`} disabled={busy}>
-        {busy ? 'Збереження…' : 'Зберегти пароль'}
+        {busy ? t('reset.busy') : t('reset.submit')}
       </button>
     </form>
   );

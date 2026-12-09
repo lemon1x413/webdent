@@ -1,6 +1,7 @@
 'use client';
 
 import { Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import styles from './staff.module.css';
@@ -8,10 +9,12 @@ import styles from './staff.module.css';
 /** 1 = Monday … 7 = Sunday, one interval a day. */
 type WorkingDay = { weekday: number; start: string; end: string };
 
-const WEEKDAYS = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', "П'ятниця", 'Субота', 'Неділя'];
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
 /** Missing days are days off. */
 export function WorkingHours({ doctorId }: { doctorId: string }) {
+  const t = useTranslations('staff.hours');
+  const tDay = useTranslations('weekdays.long');
   const [days, setDays] = useState<WorkingDay[] | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -26,8 +29,7 @@ export function WorkingHours({ doctorId }: { doctorId: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const week = WEEKDAYS.flatMap((_, i) => {
-      const weekday = i + 1;
+    const week = WEEKDAYS.flatMap((weekday) => {
       if (!form.get(`on-${weekday}`)) return [];
       return [
         {
@@ -60,15 +62,15 @@ export function WorkingHours({ doctorId }: { doctorId: string }) {
     // key: after a save the inputs start again from what the server stored.
     <form key={JSON.stringify(days)} className={`card ${styles.hours}`} onSubmit={submit}>
       <div className={styles.hoursHead}>
-        <h2>Графік роботи</h2>
+        <h2>{t('title')}</h2>
         <button disabled={busy}>
           <Check size={18} aria-hidden />
-          Зберегти графік
+          {t('save')}
         </button>
       </div>
-      {WEEKDAYS.map((name, i) => {
-        const day = days.find((d) => d.weekday === i + 1);
-        return <Day key={name} weekday={i + 1} name={name} day={day} />;
+      {WEEKDAYS.map((weekday) => {
+        const day = days.find((d) => d.weekday === weekday);
+        return <Day key={weekday} weekday={weekday} name={tDay(String(weekday))} day={day} />;
       })}
       {error && (
         <p className="error" role="alert">
@@ -77,7 +79,7 @@ export function WorkingHours({ doctorId }: { doctorId: string }) {
       )}
       {saved && (
         <p className={styles.saved} role="status">
-          Графік збережено.
+          {t('saved')}
         </p>
       )}
     </form>
@@ -85,6 +87,7 @@ export function WorkingHours({ doctorId }: { doctorId: string }) {
 }
 
 function Day({ weekday, name, day }: { weekday: number; name: string; day?: WorkingDay }) {
+  const t = useTranslations('staff.hours');
   const [on, setOn] = useState(!!day);
   return (
     <div className={styles.day}>
@@ -106,7 +109,7 @@ function Day({ weekday, name, day }: { weekday: number; name: string; day?: Work
             defaultValue={day?.start ?? '09:00'}
             step={900}
             required
-            aria-label={`${name}, початок`}
+            aria-label={t('start', { day: name })}
           />
           —
           <input
@@ -115,11 +118,11 @@ function Day({ weekday, name, day }: { weekday: number; name: string; day?: Work
             defaultValue={day?.end ?? '18:00'}
             step={900}
             required
-            aria-label={`${name}, кінець`}
+            aria-label={t('end', { day: name })}
           />
         </span>
       ) : (
-        <span className={styles.dayOff}>Вихідний</span>
+        <span className={styles.dayOff}>{t('dayOff')}</span>
       )}
     </div>
   );

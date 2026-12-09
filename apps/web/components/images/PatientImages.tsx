@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -12,6 +13,7 @@ type VisitImages = {
 };
 
 export function PatientImages({ patientId }: { patientId: string }) {
+  const t = useTranslations('images');
   const [images, setImages] = useState<(ImageInfo & { caption: string })[] | null>(null);
   const [error, setError] = useState('');
 
@@ -23,22 +25,20 @@ export function PatientImages({ patientId }: { patientId: string }) {
             .flatMap((v) =>
               v.images.map((img) => ({
                 ...img,
-                caption: `Візит ${formatDate(v.appointment.startsAt)}${v.appointment.type ? `, ${v.appointment.type.name}` : ''}`,
+                caption: `${t('visit', { date: formatDate(v.appointment.startsAt) })}${v.appointment.type ? `, ${v.appointment.type.name}` : ''}`,
               })),
             )
             .reverse(),
         ),
       (e: ApiError) => setError(e.message),
     );
-  }, [patientId]);
+  }, [patientId, t]);
 
   return (
     <section className={`card ${styles.section}`}>
-      <h2 className={styles.title}>Знімки</h2>
+      <h2 className={styles.title}>{t('title')}</h2>
       {error && <p className="error">{error}</p>}
-      {images?.length === 0 && (
-        <p className={styles.muted}>Знімків ще немає. Їх додає лікар на сторінці прийому.</p>
-      )}
+      {images?.length === 0 && <p className={styles.muted}>{t('empty')}</p>}
       {!!images?.length && <ImageGallery images={images} />}
     </section>
   );

@@ -2,6 +2,7 @@
 
 import { Eye, Pencil, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { useUser } from '@/lib/session';
@@ -9,6 +10,8 @@ import styles from '../page.module.css';
 import type { Patient } from './patient';
 
 export function PatientList() {
+  const t = useTranslations('patients');
+  const tc = useTranslations('common');
   const { role } = useUser();
   const canEdit = role !== 'DOCTOR';
   const [patients, setPatients] = useState<Patient[] | null>(null);
@@ -32,14 +35,14 @@ export function PatientList() {
 
   return (
     <>
-      <h1>Пацієнти</h1>
+      <h1>{t('title')}</h1>
       <div className={`card ${styles.toolbar}`}>
         <label className={styles.search}>
           <Search size={18} aria-hidden />
           <input
             type="search"
-            placeholder="Пошук за ПІБ або телефоном"
-            aria-label="Пошук за ПІБ або телефоном"
+            placeholder={t('search')}
+            aria-label={t('search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -47,23 +50,23 @@ export function PatientList() {
         {canEdit && (
           <Link className="button primary" href="/patients/new">
             <Plus size={18} aria-hidden />
-            Додати пацієнта
+            {t('add')}
           </Link>
         )}
       </div>
       <div className={`card ${styles.table}`}>
         {error && <p className="error">{error}</p>}
         {patients?.length === 0 && (
-          <p className={styles.empty}>{search ? 'Нікого не знайдено.' : 'Пацієнтів ще немає.'}</p>
+          <p className={styles.empty}>{search ? tc('nobodyFound') : t('empty')}</p>
         )}
         {!!patients?.length && (
           <table>
             <thead>
               <tr>
-                <th>ПІБ</th>
-                <th>Телефон</th>
-                <th>Електронна пошта</th>
-                <th aria-label="Дії" />
+                <th>{tc('fullName')}</th>
+                <th>{tc('phone')}</th>
+                <th>{tc('email')}</th>
+                <th aria-label={tc('actions')} />
               </tr>
             </thead>
             <tbody>
@@ -75,7 +78,7 @@ export function PatientList() {
                   <td className={styles.actions}>
                     <Link className="button" href={`/patients/${p.id}`}>
                       {canEdit ? <Pencil size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
-                      {canEdit ? 'Редагувати' : 'Переглянути'}
+                      {canEdit ? tc('edit') : tc('view')}
                     </Link>
                   </td>
                 </tr>

@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
@@ -12,6 +13,8 @@ import { PatientPicker } from './PatientPicker';
 import { type AppointmentType, SlotPicker, freshSlots, useSlots } from './slots';
 
 export function AppointmentForm(props: { date?: string; doctorId?: string }) {
+  const t = useTranslations('schedule');
+  const tc = useTranslations('common');
   const router = useRouter();
   const today = clinicToday();
   const [date, setDate] = useState(props.date && props.date >= today ? props.date : today);
@@ -38,8 +41,8 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!start) return setError('Оберіть вільний час.');
-    if (!patientId) return setError('Оберіть пацієнта.');
+    if (!start) return setError(t('pickSlot'));
+    if (!patientId) return setError(t('pickPatient'));
     const note = (
       new FormData(event.currentTarget as HTMLFormElement).get('note') as string
     ).trim();
@@ -64,16 +67,16 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
 
   return (
     <>
-      <h1>Розклад</h1>
+      <h1>{t('title')}</h1>
       <form onSubmit={submit}>
         <div className={`card ${styles.toolbar}`}>
           <Link className={styles.back} href={`/schedule?date=${date}`}>
             <ChevronLeft size={18} aria-hidden />
-            Новий запис
+            {t('newAppointment')}
           </Link>
           <button className="primary" disabled={busy}>
             <Check size={18} aria-hidden />
-            Записати
+            {t('book')}
           </button>
         </div>
         <div className={`card ${styles.form}`}>
@@ -84,9 +87,9 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
           )}
           <PatientPicker onChange={setPatientId} />
           <label>
-            Лікар
+            {tc('doctor')}
             <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} required>
-              <option value="">— оберіть лікаря —</option>
+              <option value="">{t('chooseDoctor')}</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.fullName}
@@ -96,18 +99,18 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
             </select>
           </label>
           <label>
-            Тип прийому
+            {t('type')}
             <select value={typeId} onChange={(e) => setTypeId(e.target.value)} required>
-              <option value="">— оберіть тип —</option>
-              {types.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}, {t.durationMinutes} хв
+              <option value="">{t('chooseType')}</option>
+              {types.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.name}, {tc('minutes', { count: type.durationMinutes })}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Дата
+            {tc('date')}
             <input
               type="date"
               value={date}
@@ -118,15 +121,13 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
           </label>
           <div>
             <p className={styles.hint}>
-              {doctorId && typeId
-                ? 'Вільний час'
-                : 'Оберіть лікаря й тип прийому, щоб побачити вільний час.'}
+              {doctorId && typeId ? t('freeTime') : t('chooseDoctorAndType')}
             </p>
             {slotsError && <p className="error">{slotsError}</p>}
             <SlotPicker slots={slots} value={start} onChange={setStart} />
           </div>
           <label>
-            Примітка
+            {tc('note')}
             <textarea name="note" maxLength={1000} rows={2} />
           </label>
         </div>

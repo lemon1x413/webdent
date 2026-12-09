@@ -2,10 +2,11 @@
 
 import { LogOut } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
-import { ROLE_NAMES, SECTIONS, SessionContext, type User, canOpen } from '@/lib/session';
+import { SECTIONS, SessionContext, type User, canOpen } from '@/lib/session';
 import styles from './app.module.css';
 
 /**
@@ -13,6 +14,8 @@ import styles from './app.module.css';
  * signed in is to ask the API; without a session the user goes to /login.
  */
 export default function AppLayout({ children }: { children: ReactNode }) {
+  const t = useTranslations('nav');
+  const tRole = useTranslations('roles');
   const router = useRouter();
   const path = usePathname();
   const [user, setUser] = useState<User | null>(null);
@@ -38,7 +41,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <SessionContext value={user}>
       <div className={styles.shell}>
-        <nav className={styles.sidebar} aria-label="Розділи">
+        <nav className={styles.sidebar} aria-label={t('label')}>
           <Link href="/" className={styles.brand}>
             WebDent
           </Link>
@@ -52,7 +55,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     aria-current={path.startsWith(href) ? 'page' : undefined}
                   >
                     <Icon size={18} aria-hidden />
-                    {label}
+                    {t(label)}
                   </Link>
                 </li>
               ),
@@ -60,16 +63,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </ul>
           <div className={styles.user}>
             <span className={styles.name}>{user.fullName}</span>
-            <span className={styles.role}>{ROLE_NAMES[user.role]}</span>
+            <span className={styles.role}>{tRole(user.role)}</span>
             <button className={styles.logout} onClick={logout}>
               <LogOut size={16} aria-hidden />
-              Вийти
+              {t('logout')}
             </button>
           </div>
         </nav>
         <main className={styles.main}>
           {/* The API refuses the data anyway; this only spares a page full of errors. */}
-          {canOpen(user.role, path) ? children : <p>Цей розділ недоступний для вашої ролі.</p>}
+          {canOpen(user.role, path) ? children : <p>{t('forbidden')}</p>}
         </main>
       </div>
     </SessionContext>

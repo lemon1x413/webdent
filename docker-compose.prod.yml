@@ -47,6 +47,8 @@ services:
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     restart: unless-stopped
+    environment:
+      LOCALE: ${LOCALE:-uk}
 
   nginx:
     image: nginx:1.29-alpine

@@ -2,6 +2,7 @@
 
 import { Hospital, Lock, Mail, User } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { Field } from '@/components/Field';
@@ -10,6 +11,7 @@ import { useRedirectIfSignedIn } from '@/lib/session';
 import styles from '../auth.module.css';
 
 export default function RegisterPage() {
+  const t = useTranslations('auth');
   const router = useRouter();
   useRedirectIfSignedIn('/');
   const [error, setError] = useState('');
@@ -35,7 +37,7 @@ export default function RegisterPage() {
     <>
       <form className={styles.form} onSubmit={submit}>
         <Field
-          label="Назва клініки"
+          label={t('register.clinicName')}
           icon={Hospital}
           name="clinicName"
           autoComplete="organization"
@@ -43,7 +45,7 @@ export default function RegisterPage() {
           required
         />
         <Field
-          label="Ваше ПІБ"
+          label={t('register.fullName')}
           icon={User}
           name="fullName"
           autoComplete="name"
@@ -51,7 +53,7 @@ export default function RegisterPage() {
           required
         />
         <Field
-          label="Електронна пошта"
+          label={t('email')}
           icon={Mail}
           name="email"
           type="email"
@@ -60,14 +62,14 @@ export default function RegisterPage() {
           required
         />
         <Field
-          label="Пароль"
+          label={t('password')}
           icon={Lock}
           name="password"
           type="password"
           autoComplete="new-password"
           minLength={8}
           maxLength={128}
-          hint="Щонайменше 8 символів."
+          hint={t('passwordHint')}
           required
         />
         {error && (
@@ -76,11 +78,11 @@ export default function RegisterPage() {
           </p>
         )}
         <button className={`primary ${styles.submit}`} disabled={busy}>
-          {busy ? 'Реєстрація…' : 'Зареєструвати клініку'}
+          {busy ? t('register.busy') : t('register.submit')}
         </button>
       </form>
       <p className={styles.switch}>
-        Уже маєте обліковий запис? <Link href="/login">Увійти</Link>
+        {t('register.haveAccount')} <Link href="/login">{t('register.login')}</Link>
       </p>
     </>
   );

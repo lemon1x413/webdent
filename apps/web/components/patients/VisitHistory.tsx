@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
@@ -8,6 +9,8 @@ import styles from '../page.module.css';
 import type { HistoryVisit } from './patient';
 
 export function VisitHistory({ patientId }: { patientId: string }) {
+  const t = useTranslations('patients.history');
+  const tc = useTranslations('common');
   const [visits, setVisits] = useState<HistoryVisit[] | null>(null);
   const [error, setError] = useState('');
 
@@ -21,19 +24,19 @@ export function VisitHistory({ patientId }: { patientId: string }) {
 
   return (
     <section className={`card ${styles.table} ${styles.section}`}>
-      <h2 className={styles.sectionTitle}>Історія візитів</h2>
+      <h2 className={styles.sectionTitle}>{t('title')}</h2>
       {error && <p className="error">{error}</p>}
-      {visits?.length === 0 && <p className={styles.empty}>Візитів ще не було.</p>}
+      {visits?.length === 0 && <p className={styles.empty}>{t('empty')}</p>}
       {!!visits?.length && (
         <table>
           <thead>
             <tr>
-              <th>Дата</th>
-              <th>Час</th>
-              <th>Лікар</th>
-              <th>Тип прийому</th>
-              <th>Сума</th>
-              <th>Стан</th>
+              <th>{tc('date')}</th>
+              <th>{tc('time')}</th>
+              <th>{tc('doctor')}</th>
+              <th>{t('type')}</th>
+              <th>{t('total')}</th>
+              <th>{t('state')}</th>
             </tr>
           </thead>
           <tbody>
@@ -48,10 +51,10 @@ export function VisitHistory({ patientId }: { patientId: string }) {
                 <td>{formatMoney(v.total)}</td>
                 <td>
                   {!v.completedAt
-                    ? 'Триває'
+                    ? t('inProgress')
                     : v.paymentStatus === 'PAID'
-                      ? 'Оплачено'
-                      : 'Не оплачено'}
+                      ? t('paid')
+                      : t('unpaid')}
                 </td>
               </tr>
             ))}

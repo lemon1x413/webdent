@@ -2,6 +2,7 @@
 
 import { Pencil, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
@@ -17,6 +18,8 @@ export type Service = {
 
 /** Hidden services stay listed so they can come back. */
 export function PriceList() {
+  const t = useTranslations('priceList');
+  const tc = useTranslations('common');
   const [services, setServices] = useState<Service[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -30,37 +33,35 @@ export function PriceList() {
 
   return (
     <>
-      <h1>Прайс-лист</h1>
+      <h1>{t('title')}</h1>
       <div className={`card ${styles.toolbar}`}>
         <label className={styles.search}>
           <Search size={18} aria-hidden />
           <input
             type="search"
-            placeholder="Пошук за назвою послуги"
-            aria-label="Пошук за назвою послуги"
+            placeholder={t('search')}
+            aria-label={t('search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
         <Link className="button primary" href="/price-list/new">
           <Plus size={18} aria-hidden />
-          Додати послугу
+          {t('add')}
         </Link>
       </div>
       <div className={`card ${styles.table}`}>
         {error && <p className="error">{error}</p>}
         {shown?.length === 0 && (
-          <p className={styles.empty}>
-            {search ? 'Нічого не знайдено.' : 'Прайс-лист порожній. Додайте першу послугу.'}
-          </p>
+          <p className={styles.empty}>{search ? t('nothingFound') : t('empty')}</p>
         )}
         {!!shown?.length && (
           <table>
             <thead>
               <tr>
-                <th>Послуга</th>
-                <th>Ціна</th>
-                <th aria-label="Дії" />
+                <th>{t('service')}</th>
+                <th>{t('price')}</th>
+                <th aria-label={tc('actions')} />
               </tr>
             </thead>
             <tbody>
@@ -68,13 +69,13 @@ export function PriceList() {
                 <tr key={s.id}>
                   <td>
                     {s.name}
-                    {s.hidden && <span className={styles.hint}> (прихована)</span>}
+                    {s.hidden && <span className={styles.hint}>{t('hidden')}</span>}
                   </td>
                   <td>{formatMoney(s.price)}</td>
                   <td className={styles.actions}>
                     <Link className="button" href={`/price-list/${s.id}`}>
                       <Pencil size={16} aria-hidden />
-                      Редагувати
+                      {tc('edit')}
                     </Link>
                   </td>
                 </tr>

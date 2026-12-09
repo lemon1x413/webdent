@@ -2,6 +2,7 @@
 
 import { Search } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import type { Patient } from '../patients/patient';
@@ -14,6 +15,7 @@ const label = (p: Patient) => `${p.fullName}, ${p.phone}`;
  * matches drop down under it, a click or Enter picks one. Typing again drops the pick.
  */
 export function PatientPicker(props: { onChange: (patientId: string) => void }) {
+  const t = useTranslations('schedule');
   const inputId = useId();
   const listId = useId();
   const [text, setText] = useState('');
@@ -60,7 +62,7 @@ export function PatientPicker(props: { onChange: (patientId: string) => void }) 
 
   return (
     <div className={styles.field}>
-      <label htmlFor={inputId}>Пацієнт</label>
+      <label htmlFor={inputId}>{t('patient')}</label>
       <div className={styles.picker}>
         <Search size={18} aria-hidden />
         <input
@@ -70,7 +72,7 @@ export function PatientPicker(props: { onChange: (patientId: string) => void }) 
           aria-controls={listId}
           aria-activedescendant={open && found?.length ? `${listId}-${active}` : undefined}
           autoComplete="off"
-          placeholder="Почніть вводити ПІБ або телефон"
+          placeholder={t('patientPlaceholder')}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -100,13 +102,13 @@ export function PatientPicker(props: { onChange: (patientId: string) => void }) 
                 <span>{p.phone}</span>
               </li>
             ))}
-            {!found.length && <li className={styles.noOptions}>Нікого не знайдено.</li>}
+            {!found.length && <li className={styles.noOptions}>{t('nobodyFound')}</li>}
           </ul>
         )}
       </div>
       {error && <p className="error">{error}</p>}
       <span className={styles.hint}>
-        Немає в списку? <Link href="/patients/new">Додати пацієнта</Link>
+        {t('notListed')} <Link href="/patients/new">{t('addPatient')}</Link>
       </span>
     </div>
   );

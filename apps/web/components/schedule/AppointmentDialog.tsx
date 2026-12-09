@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
@@ -22,8 +23,6 @@ export type Appointment = {
   doctor: { id: string; fullName: string };
 };
 
-export const STATUS = { SCHEDULED: 'Заплановано', COMPLETED: 'Завершено', NO_SHOW: 'Не прийшов' };
-
 type Mode = 'view' | 'move' | 'cancel';
 
 export function AppointmentDialog(props: {
@@ -34,6 +33,9 @@ export function AppointmentDialog(props: {
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations('schedule');
+  const tc = useTranslations('common');
+  const tStatus = useTranslations('appointmentStatus');
   const a = props.appointment;
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
@@ -90,7 +92,7 @@ export function AppointmentDialog(props: {
 
   function move(event: FormEvent) {
     event.preventDefault();
-    if (!start) return setError('Оберіть вільний час.');
+    if (!start) return setError(t('pickSlot'));
     send(`/appointments/${a.id}`, 'PATCH', { date, start, doctorId });
   }
 
@@ -100,7 +102,7 @@ export function AppointmentDialog(props: {
     send(`/appointments/${a.id}/cancel`, 'POST', { reason: reason || undefined });
   }
 
-  const title = a.patient?.fullName ?? a.note ?? 'Перерва';
+  const title = a.patient?.fullName ?? a.note ?? t('break');
   const when = `${formatDate(a.startsAt)}, ${formatTime(a.startsAt)}–${formatTime(a.endsAt)}`;
 
   return (
@@ -109,7 +111,7 @@ export function AppointmentDialog(props: {
       <p className={styles.meta}>
         {when} · {a.doctor.fullName}
         {a.type && ` · ${a.type.name}`}
-        {a.kind === 'VISIT' && ` · ${STATUS[a.status]}`}
+        {a.kind === 'VISIT' && ` · ${tStatus(a.status)}`}
       </p>
       {a.patient && <p className={styles.meta}>{a.patient.phone}</p>}
       {a.kind === 'VISIT' && a.note && <p className={styles.meta}>{a.note}</p>}
@@ -124,17 +126,17 @@ export function AppointmentDialog(props: {
           <div className={styles.buttons}>
             {a.patient && (
               <Link className="button" href={`/patients/${a.patient.id}`}>
-                Картка пацієнта
+                {t('patientCard')}
               </Link>
             )}
             {!props.mine && open && a.kind === 'VISIT' && (
               <button type="button" onClick={() => setMode('move')}>
-                Перенести
+                {t('move')}
               </button>
             )}
             {props.mine && a.kind === 'VISIT' && a.status !== 'NO_SHOW' && canStart && (
               <button type="button" className="primary" disabled={busy} onClick={openVisit}>
-                {open ? 'Почати прийом' : 'Переглянути прийом'}
+                {open ? t('startVisit') : t('viewVisit')}
               </button>
             )}
             {canNoShow && (
@@ -144,15 +146,15 @@ export function AppointmentDialog(props: {
                 disabled={busy}
                 onClick={() => send(`/appointments/${a.id}/no-show`, 'POST', {})}
               >
-                Не прийшов
+                {t('noShow')}
               </button>
             )}
             {!props.mine && open && (
               <button type="button" className="danger" onClick={() => setMode('cancel')}>
-                Скасувати {a.kind === 'VISIT' ? 'запис' : 'перерву'}
+                {a.kind === 'VISIT' ? t('cancelVisit') : t('cancelBreak')}
               </button>
             )}
-            <button>Закрити</button>
+            <button>{tc('close')}</button>
           </div>
         </form>
       )}
@@ -160,7 +162,7 @@ export function AppointmentDialog(props: {
       {mode === 'move' && (
         <form onSubmit={move}>
           <label>
-            Лікар
+            {tc('doctor')}
             <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
               {props.doctors.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -170,7 +172,7 @@ export function AppointmentDialog(props: {
             </select>
           </label>
           <label>
-            Дата
+            {tc('date')}
             <input
               type="date"
               value={date}
@@ -183,10 +185,10 @@ export function AppointmentDialog(props: {
           <SlotPicker slots={slots} value={start} onChange={setStart} />
           <div className={styles.buttons}>
             <button type="button" onClick={() => setMode('view')}>
-              Назад
+              {tc('back')}
             </button>
             <button className="primary" disabled={busy}>
-              Перенести
+              {t('move')}
             </button>
           </div>
         </form>
@@ -195,15 +197,15 @@ export function AppointmentDialog(props: {
       {mode === 'cancel' && (
         <form onSubmit={cancel}>
           <label>
-            Причина{a.kind === 'BREAK' && ' (необов’язково)'}
+            {a.kind === 'BREAK' ? t('reasonOptional') : t('reason')}
             <textarea name="reason" maxLength={1000} rows={2} required={a.kind === 'VISIT'} />
           </label>
           <div className={styles.buttons}>
             <button type="button" onClick={() => setMode('view')}>
-              Назад
+              {tc('back')}
             </button>
             <button className="primary" disabled={busy}>
-              Скасувати {a.kind === 'VISIT' ? 'запис' : 'перерву'}
+              {a.kind === 'VISIT' ? t('cancelVisit') : t('cancelBreak')}
             </button>
           </div>
         </form>
