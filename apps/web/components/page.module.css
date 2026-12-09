@@ -101,3 +101,60 @@ fieldset.form:disabled textarea {
   font-size: 18px;
   font-weight: 600;
 }
+
+.period {
+  display: flex;
+  gap: 12px;
+}
+
+.period label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pay,
+.paid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 16px;
+}
+
+.pay fieldset {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pay legend {
+  float: left;
+  margin-right: 8px;
+  color: var(--muted);
+}
+
+.pay fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paid {
+  justify-content: start;
+  gap: 6px;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.toolbar .sectionTitle {
+  margin: 0;
+}
+
+.total th {
+  font-size: 16px;
+  font-weight: 600;
+  color: inherit;
+}

@@ -28,6 +28,8 @@ const BY_MESSAGE: Record<string, string> = {
   'A completed visit cannot be changed': 'Завершений прийом змінити не можна.',
   'A visit that has started or ended cannot be cancelled':
     'Прийом, який уже почався або завершився, скасувати не можна.',
+  'The visit is already paid': 'Цей прийом уже оплачено.',
+  'The visit is still in progress': 'Прийом ще не завершено, рахунку поки немає.',
 };
 
 export function errorMessage(status: number, body: unknown): string {
