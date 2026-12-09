@@ -18,6 +18,14 @@ const BY_MESSAGE: Record<string, string> = {
     'Час роботи має бути кратним 15 хвилинам: 09:00, 09:15, 09:30…',
   'A day must end after it starts': 'Кінець робочого дня має бути пізніше за початок.',
   'The link is invalid or has expired': 'Посилання недійсне або застаріло. Попросіть новий лист.',
+  'The doctor is already busy at this time': 'Цей час щойно зайняли. Оберіть інший вільний час.',
+  'The start is not a slot of the doctor working hours': 'Цей час поза графіком лікаря.',
+  'The start is in the past': 'Цей час уже минув.',
+  'Give the reason for cancelling a visit': 'Вкажіть причину скасування.',
+  'Only a scheduled visit that has not started can be moved':
+    'Перенести можна лише запланований прийом, який ще не почався.',
+  'A visit that has started or ended cannot be cancelled':
+    'Прийом, який уже почався або завершився, скасувати не можна.',
 };
 
 export function errorMessage(status: number, body: unknown): string {

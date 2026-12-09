@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type CSSProperties, useEffect, useState } from 'react';
@@ -8,21 +8,10 @@ import { ApiError, api } from '@/lib/api';
 import { addDays, clinicClock, clinicToday, weekdayOf } from '@/lib/clinic-time';
 import { formatTime } from '@/lib/format';
 import type { Staff } from '../staff/staff';
+import { type Appointment, AppointmentDialog, STATUS } from './AppointmentDialog';
 import styles from './schedule.module.css';
 
 type View = 'day' | 'week';
-
-type Appointment = {
-  id: string;
-  kind: 'VISIT' | 'BREAK';
-  status: 'SCHEDULED' | 'COMPLETED' | 'NO_SHOW';
-  startsAt: string;
-  endsAt: string;
-  note: string | null;
-  patient: { id: string; fullName: string; phone: string } | null;
-  type: { name: string } | null;
-  doctor: { id: string; fullName: string };
-};
 
 type Column = { key: string; title: string; subtitle?: string; today?: boolean };
 
@@ -32,7 +21,6 @@ const DAY_START = 8 * 60;
 const DAY_END = 20 * 60;
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
-const STATUS = { SCHEDULED: 'Заплановано', COMPLETED: 'Завершено', NO_SHOW: 'Не прийшов' };
 
 const label = (day: string) => `${WEEKDAYS[weekdayOf(day) - 1]} ${day.slice(8)}.${day.slice(5, 7)}`;
 
@@ -46,6 +34,8 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
   const [appointments, setAppointments] = useState<Appointment[] | null>(null);
   const [from, setFrom] = useState(date);
   const [error, setError] = useState('');
+  const [opened, setOpened] = useState<Appointment | null>(null);
+  const [reload, setReload] = useState(0);
   const doctorId = props.doctorId ?? doctors?.[0]?.id;
 
   useEffect(() => {
@@ -64,7 +54,7 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
       },
       (e: ApiError) => setError(e.message),
     );
-  }, [date, view, doctorId]);
+  }, [date, view, doctorId, reload]);
 
   const href = (changes: { date?: string; view?: View; doctor?: string }) => {
     const query = new URLSearchParams({ date, view });
@@ -129,6 +119,13 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
               ))}
             </select>
           )}
+          <Link
+            className="button primary"
+            href={`/schedule/new?date=${date}${view === 'week' && doctorId ? `&doctor=${doctorId}` : ''}`}
+          >
+            <Plus size={18} aria-hidden />
+            Записати
+          </Link>
           <nav className={styles.views} aria-label="Вигляд">
             <Link href={href({ view: 'day' })} aria-current={view === 'day' ? 'page' : undefined}>
               День
@@ -177,6 +174,7 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
                     <Block
                       key={a.id}
                       a={a}
+                      onOpen={() => setOpened(a)}
                       style={{
                         top: ((a.start - top) / 60) * HOUR_PX + 3,
                         // 3px of air above and below, so back-to-back visits stay apart
@@ -189,25 +187,44 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
           </div>
         </div>
       )}
+      {opened && doctors && (
+        <AppointmentDialog
+          key={opened.id}
+          appointment={opened}
+          doctors={doctors}
+          onClose={() => setOpened(null)}
+          onChanged={() => {
+            setOpened(null);
+            setReload((n) => n + 1);
+          }}
+        />
+      )}
     </>
   );
 }
 
-function Block({ a, style }: { a: Appointment; style: CSSProperties }) {
+function Block(props: { a: Appointment; style: CSSProperties; onOpen: () => void }) {
+  const { a, style, onOpen } = props;
   const time = `${formatTime(a.startsAt)}–${formatTime(a.endsAt)}`;
   if (a.kind === 'BREAK' || !a.patient) {
     return (
-      <div className={`${styles.block} ${styles.break}`} style={style}>
+      <button
+        type="button"
+        className={`${styles.block} ${styles.break}`}
+        style={style}
+        onClick={onOpen}
+      >
         <strong>{a.note || 'Перерва'}</strong>
         <span>{time}</span>
-      </div>
+      </button>
     );
   }
   return (
-    <Link
+    <button
+      type="button"
       className={`${styles.block} ${styles[a.status]}`}
       style={style}
-      href={`/patients/${a.patient.id}`}
+      onClick={onOpen}
       title={[a.patient.fullName, a.patient.phone, STATUS[a.status], a.note]
         .filter(Boolean)
         .join('\n')}
@@ -216,6 +233,6 @@ function Block({ a, style }: { a: Appointment; style: CSSProperties }) {
       <span>
         {time} · {a.type?.name}
       </span>
-    </Link>
+    </button>
   );
 }
