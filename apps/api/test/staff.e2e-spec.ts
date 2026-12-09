@@ -138,4 +138,32 @@ describe('/api/staff', () => {
     await db.visit.update({ where: { id: visit.id }, data: { completedAt: new Date() } });
     await remove().expect(204);
   });
+
+  it('keeps a doctor with upcoming appointments until they are moved or cancelled', async () => {
+    const doctor = await add(clinic.cookie, 'DOCTOR').expect(201);
+    const { clinicId } = clinic;
+    const db = app.get(PrismaService).forClinic(clinicId);
+    const patient = await db.patient.create({
+      data: { clinicId, fullName: 'Patient', phone: '+380501112234' },
+    });
+    const startsAt = new Date(Date.now() + 24 * 60 * 60_000);
+    const appointment = await db.appointment.create({
+      data: {
+        clinicId,
+        patientId: patient.id,
+        doctorId: doctor.body.id,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 30 * 60_000),
+      },
+    });
+    const remove = () =>
+      request(app.getHttpServer())
+        .delete(`/api/staff/${doctor.body.id}`)
+        .set('Cookie', clinic.cookie);
+
+    const refused = await remove().expect(409);
+    expect(refused.body.message).toMatch(/upcoming appointments/);
+    await db.appointment.update({ where: { id: appointment.id }, data: { status: 'CANCELLED' } });
+    await remove().expect(204);
+  });
 });

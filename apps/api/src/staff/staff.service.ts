@@ -83,6 +83,15 @@ export class StaffService {
     if (await db.visit.count({ where: { completedAt: null, appointment: { doctorId: id } } })) {
       throw new ConflictException('The doctor has visits in progress; complete them first');
     }
+    // The schedule shows only active doctors, so bookings left behind would vanish from sight.
+    const upcoming = await db.appointment.count({
+      where: { doctorId: id, kind: 'VISIT', status: 'SCHEDULED', endsAt: { gt: new Date() } },
+    });
+    if (upcoming) {
+      throw new ConflictException(
+        'The doctor has upcoming appointments; move or cancel them first',
+      );
+    }
     await db.user.update({
       where: { id },
       data: {
