@@ -6,6 +6,9 @@ import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
 import { useUser } from '@/lib/session';
+import { type ImageInfo, ImageGallery } from '../images/ImageGallery';
+import { ImageUpload } from '../images/ImageUpload';
+import images from '../images/images.module.css';
 import page from '../page.module.css';
 import { type Chart, ToothChart } from './ToothChart';
 import styles from './visits.module.css';
@@ -17,6 +20,7 @@ type Visit = {
   diagnosis: string | null;
   total: string;
   completedAt: string | null;
+  images: ImageInfo[];
   services: { serviceId: string; name: string; price: string; quantity: number }[];
   appointment: {
     startsAt: string;
@@ -63,7 +67,8 @@ export function VisitPage({ id }: { id: string }) {
   if (!visit) return error ? <p className="error">{error}</p> : null;
 
   // Only the doctor of the appointment writes the visit, and only until it is finished.
-  const editable = !visit.completedAt && visit.appointment.doctor.id === user.id;
+  const isDoctor = visit.appointment.doctor.id === user.id;
+  const editable = !visit.completedAt && isDoctor;
   const total = lines.reduce((sum, l) => sum + kop(l.price) * l.quantity, 0);
   const a = visit.appointment;
 
@@ -256,6 +261,26 @@ export function VisitPage({ id }: { id: string }) {
           )}
         </section>
       </div>
+      <section className={`card ${images.section}`}>
+        <h2 className={images.title}>Знімки</h2>
+        {/* Images may come after the visit ends too, e.g. an X-ray taken later the same day. */}
+        {isDoctor && (
+          <ImageUpload
+            visitId={id}
+            onUploaded={() =>
+              api<Visit>(`/visits/${id}`).then(
+                (v) => setVisit(v),
+                (e: ApiError) => setError(e.message),
+              )
+            }
+          />
+        )}
+        {visit.images.length ? (
+          <ImageGallery images={visit.images} />
+        ) : (
+          <p className={images.muted}>Знімків до цього прийому немає.</p>
+        )}
+      </section>
     </>
   );
 }

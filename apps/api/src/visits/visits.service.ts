@@ -35,6 +35,10 @@ export class VisitsService {
       where: { id },
       include: {
         services: { orderBy: { name: 'asc' } },
+        images: {
+          select: { id: true, mimeType: true, size: true, comment: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+        },
         appointment: {
           include: {
             patient: { select: { id: true, fullName: true } },

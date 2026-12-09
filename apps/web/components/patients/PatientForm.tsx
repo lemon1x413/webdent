@@ -8,6 +8,7 @@ import { ApiError, api } from '@/lib/api';
 import { useUser } from '@/lib/session';
 import styles from '../page.module.css';
 import type { Patient } from './patient';
+import { PatientImages } from '../images/PatientImages';
 import { VisitHistory } from './VisitHistory';
 
 const PHONE_INPUT = String.raw`\+?[\d \(\)\-]{10,20}`;
@@ -125,6 +126,7 @@ export function PatientForm({ id }: { id?: string }) {
         </fieldset>
       </form>
       {patient && <VisitHistory patientId={patient.id} />}
+      {patient && <PatientImages patientId={patient.id} />}
     </>
   );
 }
