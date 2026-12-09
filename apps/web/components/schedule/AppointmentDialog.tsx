@@ -29,6 +29,8 @@ type Mode = 'view' | 'move' | 'cancel';
 export function AppointmentDialog(props: {
   appointment: Appointment;
   doctors: Staff[];
+  /** The doctor's own schedule: no moving or cancelling, but a no-show once the visit began. */
+  mine: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -48,6 +50,8 @@ export function AppointmentDialog(props: {
   } = useSlots(mode === 'move' ? doctorId : '', a.type?.id ?? '', date);
   // A started or finished visit stays as it is; the API refuses anything else too.
   const open = a.status === 'SCHEDULED';
+  const canNoShow =
+    props.mine && open && a.kind === 'VISIT' && Date.parse(a.startsAt) <= Date.now();
 
   useEffect(() => ref.current?.showModal(), []);
   useEffect(() => setStart(''), [doctorId, date]);
@@ -109,12 +113,22 @@ export function AppointmentDialog(props: {
                 Картка пацієнта
               </Link>
             )}
-            {open && a.kind === 'VISIT' && (
+            {!props.mine && open && a.kind === 'VISIT' && (
               <button type="button" onClick={() => setMode('move')}>
                 Перенести
               </button>
             )}
-            {open && (
+            {canNoShow && (
+              <button
+                type="button"
+                className="danger"
+                disabled={busy}
+                onClick={() => send(`/appointments/${a.id}/no-show`, 'POST', {})}
+              >
+                Не прийшов
+              </button>
+            )}
+            {!props.mine && open && (
               <button type="button" className="danger" onClick={() => setMode('cancel')}>
                 Скасувати {a.kind === 'VISIT' ? 'запис' : 'перерву'}
               </button>

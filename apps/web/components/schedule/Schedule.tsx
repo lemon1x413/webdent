@@ -7,6 +7,7 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { addDays, clinicClock, clinicToday, weekdayOf } from '@/lib/clinic-time';
 import { formatTime } from '@/lib/format';
+import { useUser } from '@/lib/session';
 import type { Staff } from '../staff/staff';
 import { type Appointment, AppointmentDialog, STATUS } from './AppointmentDialog';
 import styles from './schedule.module.css';
@@ -24,9 +25,15 @@ const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 
 const label = (day: string) => `${WEEKDAYS[weekdayOf(day) - 1]} ${day.slice(8)}.${day.slice(5, 7)}`;
 
-/** Figma «WeeklySchedule» (FR-9): the day of every doctor side by side, or one doctor's week. */
+/**
+ * Figma «WeeklySchedule» (FR-9): the day of every doctor side by side, or one doctor's week.
+ * A doctor gets «DoctorSchedule» from the same grid: only their own column, nothing to book.
+ */
 export function Schedule(props: { date?: string; view: View; doctorId?: string }) {
   const router = useRouter();
+  const user = useUser();
+  const mine = user.role === 'DOCTOR';
+  const base = mine ? '/my-schedule' : '/schedule';
   const today = clinicToday();
   const date = props.date ?? today;
   const { view } = props;
@@ -39,8 +46,14 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
   const doctorId = props.doctorId ?? doctors?.[0]?.id;
 
   useEffect(() => {
-    api<Staff[]>('/staff?role=DOCTOR').then(setDoctors, (e: ApiError) => setError(e.message));
-  }, []);
+    // A doctor cannot list the staff, and the API shows them only their own appointments anyway.
+    if (mine) {
+      const { id, fullName } = user;
+      setDoctors([{ id, fullName, role: 'DOCTOR', phone: null, specialization: null, email: '' }]);
+    } else {
+      api<Staff[]>('/staff?role=DOCTOR').then(setDoctors, (e: ApiError) => setError(e.message));
+    }
+  }, [mine, user]);
 
   useEffect(() => {
     if (view === 'week' && !doctorId) return;
@@ -58,9 +71,9 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
 
   const href = (changes: { date?: string; view?: View; doctor?: string }) => {
     const query = new URLSearchParams({ date, view });
-    if (doctorId) query.set('doctor', doctorId);
+    if (doctorId && !mine) query.set('doctor', doctorId);
     for (const [k, v] of Object.entries(changes)) if (v) query.set(k, v);
-    return `/schedule?${query}`;
+    return `${base}?${query}`;
   };
 
   const step = view === 'week' ? 7 : 1;
@@ -88,7 +101,7 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
 
   return (
     <>
-      <h1>Розклад</h1>
+      <h1>{mine ? 'Мій розклад' : 'Розклад'}</h1>
       <div className={`card ${styles.toolbar}`}>
         <div className={styles.dates}>
           <Link className="button" href={href({ date: addDays(date, -step) })} aria-label="Назад">
@@ -106,7 +119,7 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
           </Link>
         </div>
         <div className={styles.dates}>
-          {view === 'week' && doctors && (
+          {view === 'week' && !mine && doctors && (
             <select
               aria-label="Лікар"
               value={doctorId}
@@ -119,13 +132,15 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
               ))}
             </select>
           )}
-          <Link
-            className="button primary"
-            href={`/schedule/new?date=${date}${view === 'week' && doctorId ? `&doctor=${doctorId}` : ''}`}
-          >
-            <Plus size={18} aria-hidden />
-            Записати
-          </Link>
+          {!mine && (
+            <Link
+              className="button primary"
+              href={`/schedule/new?date=${date}${view === 'week' && doctorId ? `&doctor=${doctorId}` : ''}`}
+            >
+              <Plus size={18} aria-hidden />
+              Записати
+            </Link>
+          )}
           <nav className={styles.views} aria-label="Вигляд">
             <Link href={href({ view: 'day' })} aria-current={view === 'day' ? 'page' : undefined}>
               День
@@ -192,6 +207,7 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
           key={opened.id}
           appointment={opened}
           doctors={doctors}
+          mine={mine}
           onClose={() => setOpened(null)}
           onChanged={() => {
             setOpened(null);
