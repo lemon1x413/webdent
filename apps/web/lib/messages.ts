@@ -30,6 +30,11 @@ const BY_MESSAGE: Record<string, string> = {
     'Прийом, який уже почався або завершився, скасувати не можна.',
   'The visit is already paid': 'Цей прийом уже оплачено.',
   'The visit is still in progress': 'Прийом ще не завершено, рахунку поки немає.',
+  'The clinic is scheduled for deletion':
+    'Клініку заплановано на видалення, вхід закрито. Власник може скасувати видалення за посиланням із листа.',
+  'Password or clinic name is incorrect': 'Неправильний пароль або назва клініки.',
+  'Could not send the confirmation email, try again later':
+    'Не вдалося надіслати лист із посиланням для скасування. Клініку не видалено, спробуйте пізніше.',
 };
 
 export function errorMessage(status: number, body: unknown): string {

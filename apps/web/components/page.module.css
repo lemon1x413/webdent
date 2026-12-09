@@ -158,3 +158,8 @@ fieldset.form:disabled textarea {
   font-weight: 600;
   color: inherit;
 }
+
+.form > .sectionTitle,
+.form > p {
+  margin: 0;
+}

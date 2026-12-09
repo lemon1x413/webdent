@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/reset-password', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+      { source: '/cancel-deletion', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
     ];
   },
   // In development the API runs separately; in production nginx serves both on one origin.
