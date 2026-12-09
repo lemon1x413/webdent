@@ -27,7 +27,6 @@ type Payment = {
 
 export const METHODS = { CASH: 'Готівка', CARD: 'Картка' } as const;
 
-/** Figma «Admin billing», UC-10 and FR-20: visits waiting for payment, then payments of a period. */
 export function Billing() {
   const [unpaid, setUnpaid] = useState<Unpaid[] | null>(null);
   const [payments, setPayments] = useState<Payment[] | null>(null);

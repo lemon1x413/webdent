@@ -11,7 +11,6 @@ import { WorkingHours } from './WorkingHours';
 
 const PHONE_INPUT = String.raw`\+?[\d \(\)\-]{10,20}`;
 
-/** Figma «add/edit Administrator» and «add/edit Doctor»: creates when `id` is missing, edits otherwise. */
 export function StaffForm({ role, id }: { role: StaffRole; id?: string }) {
   const page = STAFF_PAGES[role];
   const router = useRouter();

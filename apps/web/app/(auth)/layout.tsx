@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './auth.module.css';
 
-/** Shared frame of the sign-in screens (Figma «Authorization», «Admin registration»). */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className={styles.page}>

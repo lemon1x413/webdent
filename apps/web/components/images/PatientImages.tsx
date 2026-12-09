@@ -11,7 +11,6 @@ type VisitImages = {
   appointment: { startsAt: string; type: { name: string } | null };
 };
 
-/** Figma «Doctor Patient Images» (UC-09): every image of the patient, newest first, with its visit. */
 export function PatientImages({ patientId }: { patientId: string }) {
   const [images, setImages] = useState<(ImageInfo & { caption: string })[] | null>(null);
   const [error, setError] = useState('');

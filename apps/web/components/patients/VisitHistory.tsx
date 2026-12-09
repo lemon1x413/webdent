@@ -7,7 +7,6 @@ import { formatDate, formatMoney, formatTime } from '@/lib/format';
 import styles from '../page.module.css';
 import type { HistoryVisit } from './patient';
 
-/** Figma «History of visits»: FR-16, the patient's visits, newest first. */
 export function VisitHistory({ patientId }: { patientId: string }) {
   const [visits, setVisits] = useState<HistoryVisit[] | null>(null);
   const [error, setError] = useState('');

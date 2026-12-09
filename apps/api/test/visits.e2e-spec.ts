@@ -20,7 +20,6 @@ describe('visits: start, no-show, save and complete', () => {
       .set('Cookie', clinic.cookie)
       .send({ reason: 'Sick' });
 
-  /** An appointment of the first doctor that starts `hoursFromNow` hours from now. */
   let hour = 0;
   const appointment = (hoursFromNow: number, extra = {}) => {
     const startsAt = new Date(Date.now() + hoursFromNow * 3_600_000 + hour++ * 3_600_000);

@@ -8,7 +8,6 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
   hint?: string;
 };
 
-/** A labelled input with an optional leading icon, as in the Figma forms. */
 export function Field({ label, icon: Icon, hint, ...input }: Props) {
   return (
     <label className={styles.field}>

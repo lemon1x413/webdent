@@ -7,7 +7,7 @@ import { Field } from '@/components/Field';
 import { ApiError, api } from '@/lib/api';
 import styles from '../auth.module.css';
 
-/** FR-3: asks for a reset link. The answer is the same whether the email exists or not. */
+/** The answer is the same whether the email exists or not. */
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');

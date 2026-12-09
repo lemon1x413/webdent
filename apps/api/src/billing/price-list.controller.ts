@@ -15,7 +15,6 @@ import type { SessionPayload } from '../auth/session';
 import { CreateServiceDto, SearchServicesQuery, UpdateServiceDto } from './dto/price-list.dto';
 import { PriceListService } from './price-list.service';
 
-/** UC-11: the owner keeps the price list; every role reads it. */
 @Roles(['OWNER'])
 @Controller('price-list')
 export class PriceListController {

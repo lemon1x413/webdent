@@ -132,7 +132,6 @@ export class AppointmentsService {
     });
   }
 
-  /** UC-08 extension: the doctor marks that the patient did not come. */
   async markNoShow(session: SessionPayload, id: string) {
     const db = this.prisma.forClinic(session.clinicId);
     return db.$transaction(async (tx) => {
@@ -181,7 +180,6 @@ export class AppointmentsService {
   }
 }
 
-/** Checks a start against the grid, the doctor's working hours and the clock. */
 async function slotTime(
   db: ClinicDb,
   doctorId: string,
@@ -223,7 +221,6 @@ interface SlotSearch {
   exceptId?: string;
 }
 
-/** Starts ("HH:MM") on the 15-minute grid where the whole visit fits the working hours and nothing else. */
 async function freeSlots(db: ClinicDb, { doctorId, date, duration, exceptId }: SlotSearch) {
   const hours = await db.doctorSchedule.findFirst({
     where: { doctorId, weekday: weekdayOf(date) },

@@ -1,7 +1,6 @@
 /** Calendar days on the clinic clock (Kyiv), as in apps/api/src/common/clinic-time.ts. */
 const ZONE = 'Europe/Kyiv';
 
-/** `day` (YYYY-MM-DD) moved by `days` calendar days. */
 export const addDays = (day: string, days: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 

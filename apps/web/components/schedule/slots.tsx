@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import styles from './schedule.module.css';
 
-/** What GET /api/appointment-types returns. */
 export type AppointmentType = {
   id: string;
   name: string;

@@ -19,7 +19,6 @@ type InvoiceData = {
   paymentStatus: 'UNPAID' | 'PAID';
 };
 
-/** Figma «Admin billing info», UC-10: the bill of one visit and «Позначити як оплачено». */
 export function Invoice({ visitId }: { visitId: string }) {
   const router = useRouter();
   const [invoice, setInvoice] = useState<InvoiceData | null>(null);

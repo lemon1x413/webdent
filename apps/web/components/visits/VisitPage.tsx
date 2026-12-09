@@ -13,7 +13,6 @@ import page from '../page.module.css';
 import { type Chart, ToothChart } from './ToothChart';
 import styles from './visits.module.css';
 
-/** What GET /api/visits/:id returns. */
 type Visit = {
   id: string;
   toothChart: Chart;
@@ -36,7 +35,6 @@ type Line = Visit['services'][number];
 /** Kopecks, so the running total before a save adds up exactly; the API's total is the real one. */
 const kop = (price: string) => Math.round(Number(price) * 100);
 
-/** Figma «Doctor Appointment» (UC-08): tooth chart, provided services, diagnosis, finishing. */
 export function VisitPage({ id }: { id: string }) {
   const user = useUser();
   const [visit, setVisit] = useState<Visit | null>(null);

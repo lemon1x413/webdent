@@ -26,7 +26,6 @@ export const STATUS = { SCHEDULED: 'Заплановано', COMPLETED: 'Зав�
 
 type Mode = 'view' | 'move' | 'cancel';
 
-/** UC-06 and UC-07 from the grid: what the appointment is, and moving or cancelling it. */
 export function AppointmentDialog(props: {
   appointment: Appointment;
   doctors: Staff[];

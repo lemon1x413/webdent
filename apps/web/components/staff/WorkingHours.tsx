@@ -5,12 +5,12 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import styles from './staff.module.css';
 
-/** What GET/PUT /api/staff/:id/schedule use: 1 = Monday … 7 = Sunday, one interval a day. */
+/** 1 = Monday … 7 = Sunday, one interval a day. */
 type WorkingDay = { weekday: number; start: string; end: string };
 
 const WEEKDAYS = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', "П'ятниця", 'Субота', 'Неділя'];
 
-/** FR-8: a doctor's weekly hours, the base of the free booking slots. Missing days are days off. */
+/** Missing days are days off. */
 export function WorkingHours({ doctorId }: { doctorId: string }) {
   const [days, setDays] = useState<WorkingDay[] | null>(null);
   const [error, setError] = useState('');

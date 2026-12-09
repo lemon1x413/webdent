@@ -29,7 +29,6 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
-  /** Returns a signed session token and the public part of the user. */
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findFirst({
       where: { email: dto.email.toLowerCase(), deletedAt: null },
@@ -45,7 +44,6 @@ export class AuthService {
     return { token: await this.sign(user), user: publicUser(user) };
   }
 
-  /** Signs out every other session of the user and returns a new token for this one. */
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!(await verifyPassword(user.passwordHash, dto.currentPassword))) {
@@ -110,7 +108,6 @@ export class AuthService {
     );
   }
 
-  /** Sets the new password and signs out every session of the user. */
   async resetPassword(dto: ResetPasswordDto) {
     const passwordHash = await hashPassword(dto.newPassword);
     await this.prisma.$transaction(async (tx) => {

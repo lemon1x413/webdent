@@ -14,7 +14,6 @@ import { createContext, useContext, useEffect } from 'react';
 
 export type Role = 'OWNER' | 'ADMIN' | 'DOCTOR';
 
-/** What GET /api/auth/me returns. */
 export type User = {
   id: string;
   clinicId: string;

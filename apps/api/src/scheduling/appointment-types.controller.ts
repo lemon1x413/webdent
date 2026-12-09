@@ -4,7 +4,6 @@ import type { SessionPayload } from '../auth/session';
 import { AppointmentTypesService } from './appointment-types.service';
 import { CreateAppointmentTypeDto, UpdateAppointmentTypeDto } from './dto/appointment-type.dto';
 
-/** Every role reads the list; the owner keeps it, like the price list (UC-11). */
 @Controller('appointment-types')
 export class AppointmentTypesController {
   constructor(private readonly types: AppointmentTypesService) {}

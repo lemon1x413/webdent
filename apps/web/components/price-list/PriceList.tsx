@@ -7,7 +7,6 @@ import { ApiError, api } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import styles from '../page.module.css';
 
-/** What /api/price-list returns. */
 export type Service = {
   id: string;
   name: string;
@@ -16,7 +15,7 @@ export type Service = {
   hidden: boolean;
 };
 
-/** Figma «Owner Price List»: search by name, add, edit. Hidden services stay listed so they can come back. */
+/** Hidden services stay listed so they can come back. */
 export function PriceList() {
   const [services, setServices] = useState<Service[] | null>(null);
   const [error, setError] = useState('');

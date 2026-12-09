@@ -8,7 +8,6 @@ import { useUser } from '@/lib/session';
 import styles from '../page.module.css';
 import type { Patient } from './patient';
 
-/** Figma «Admin Patients» / «Doctor Patients»: UC-09 search by name or phone. */
 export function PatientList() {
   const { role } = useUser();
   const canEdit = role !== 'DOCTOR';

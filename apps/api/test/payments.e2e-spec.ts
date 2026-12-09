@@ -11,7 +11,6 @@ describe('payments, their history and unpaid visits', () => {
   const pay = (body: object, cookie = cookies.admin) =>
     request(app.getHttpServer()).post('/api/payments').set('Cookie', cookie).send(body);
 
-  /** A visit of the doctor; completed unless told otherwise. */
   let minute = 0;
   const visit = async (completed = true) => {
     const { clinicId } = clinic;

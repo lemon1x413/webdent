@@ -1,6 +1,5 @@
 import { ResetPasswordForm } from './ResetPasswordForm';
 
-/** FR-3: opened from the emailed link /reset-password?token=… */
 export default async function ResetPasswordPage({
   searchParams,
 }: {

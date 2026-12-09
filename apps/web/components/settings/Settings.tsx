@@ -8,7 +8,6 @@ import { formatDate } from '@/lib/format';
 import { useUser } from '@/lib/session';
 import styles from '../page.module.css';
 
-/** FR-7: the owner downloads all clinic data and can delete the clinic with a 30-day grace period. */
 export function Settings() {
   const { clinicName } = useUser();
   const [deleteAfter, setDeleteAfter] = useState('');

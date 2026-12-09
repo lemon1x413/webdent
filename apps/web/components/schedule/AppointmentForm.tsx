@@ -11,7 +11,6 @@ import type { Staff } from '../staff/staff';
 import { PatientPicker } from './PatientPicker';
 import { type AppointmentType, SlotPicker, freshSlots, useSlots } from './slots';
 
-/** Figma «Admin create appointment» (UC-05): the time is picked from the doctor's free slots. */
 export function AppointmentForm(props: { date?: string; doctorId?: string }) {
   const router = useRouter();
   const today = clinicToday();

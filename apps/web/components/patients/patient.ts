@@ -1,4 +1,3 @@
-/** What /api/patients returns. */
 export type Patient = {
   id: string;
   fullName: string;
@@ -10,7 +9,6 @@ export type Patient = {
   notes: string | null;
 };
 
-/** One entry of GET /api/patients/:id/history. */
 export type HistoryVisit = {
   id: string;
   total: string;

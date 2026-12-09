@@ -30,7 +30,6 @@ export class CreateServiceDto {
 }
 
 export class UpdateServiceDto extends PartialType(CreateServiceDto) {
-  /** Brings a hidden service back to the price list. */
   @IsOptional()
   @IsBoolean()
   hidden?: boolean;

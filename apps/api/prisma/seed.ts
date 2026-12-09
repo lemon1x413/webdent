@@ -63,7 +63,6 @@ async function main() {
       { clinicId, name: 'Професійна чистка', durationMinutes: 45 },
     ],
   });
-  // Monday to Friday, 09:00-18:00.
   await db.doctorSchedule.createMany({
     data: [1, 2, 3, 4, 5].map((weekday) => ({
       clinicId,

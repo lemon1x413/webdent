@@ -147,7 +147,6 @@ export class ClinicService {
     return { deleteAfter };
   }
 
-  /** Restores the clinic; staff sign in again as before. */
   async cancelDeletion(dto: CancelDeletionDto) {
     await this.prisma.$transaction(async (tx) => {
       const owner = await consumeToken(tx, dto.token, 'CANCEL_DELETION');

@@ -4,10 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { formatDate } from '@/lib/format';
 import styles from './images.module.css';
 
-/** One image as the visit and history endpoints list it. */
 export type ImageInfo = { id: string; comment: string | null; createdAt: string };
 
-/** Figma «Doctor Patient Images»: thumbnails; a click opens the image large, a second click zooms to full size. */
 export function ImageGallery(props: { images: (ImageInfo & { caption?: string })[] }) {
   const [opened, setOpened] = useState<(typeof props.images)[number] | null>(null);
   return (

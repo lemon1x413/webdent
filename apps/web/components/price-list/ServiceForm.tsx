@@ -8,7 +8,6 @@ import { ApiError, api } from '@/lib/api';
 import type { Service } from './PriceList';
 import styles from '../page.module.css';
 
-/** Figma «Owner add Service» / «Owner edit Service»: creates when `id` is missing, edits otherwise. */
 export function ServiceForm({ id }: { id?: string }) {
   const router = useRouter();
   const [service, setService] = useState<Service | null>(null);

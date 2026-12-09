@@ -7,7 +7,6 @@ import { ApiError, api } from '@/lib/api';
 import { STAFF_PAGES, type Staff, type StaffRole } from './staff';
 import styles from '../page.module.css';
 
-/** Figma «Owner Admins» / «Admin Doctors»: search by name, add, edit. */
 export function StaffList({ role }: { role: StaffRole }) {
   const page = STAFF_PAGES[role];
   const [staff, setStaff] = useState<Staff[] | null>(null);

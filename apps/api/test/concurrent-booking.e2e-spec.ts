@@ -14,7 +14,6 @@ describe('concurrent bookings of the same doctor time', () => {
   const monday = addDays(today, 8 - weekdayOf(today));
   const http = () => request(app.getHttpServer());
 
-  /** Sends all bookings at once and returns their status codes, sorted. */
   const bookAll = async (date: string, starts: string[]) => {
     const responses = await Promise.all(
       starts.map((start, i) =>

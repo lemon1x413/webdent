@@ -18,7 +18,6 @@ export async function createTestApp(controllers: Type[] = []) {
   return app;
 }
 
-/** The `session=...` pair from a login response, ready for a Cookie header. */
 export const cookieOf = (res: request.Response) => String(res.headers['set-cookie']).split(';')[0];
 
 export async function login(app: INestApplication, email: string, password = PASSWORD) {
@@ -29,7 +28,6 @@ export async function login(app: INestApplication, email: string, password = PAS
   return cookieOf(res);
 }
 
-/** Registers a new clinic with a unique owner email and signs the owner in. */
 export async function registerClinic(
   app: INestApplication,
   name: string,

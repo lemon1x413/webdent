@@ -52,7 +52,6 @@ export class VisitsService {
     return visit;
   }
 
-  /** FR-14, UC-09: the visits of a patient from the first one, with images; empty for a new patient. */
   async history(clinicId: string, patientId: string) {
     const db = this.prisma.forClinic(clinicId);
     if (!(await db.patient.findFirst({ where: { id: patientId } }))) throw new NotFoundException();
@@ -123,7 +122,6 @@ export class VisitsService {
     return this.get(session.clinicId, id);
   }
 
-  /** UC-08: the doctor ends the visit; it goes to the administrator for payment. */
   async complete(session: SessionPayload, id: string) {
     const db = this.prisma.forClinic(session.clinicId);
     await db.$transaction(async (tx) => {

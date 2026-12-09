@@ -13,7 +13,6 @@ import { CreatePaymentDto, PaymentHistoryQuery } from './dto/payment.dto';
 export class PaymentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** FR-20: payments of a period, newest first, with the patient and who took the money. */
   history(clinicId: string, query: PaymentHistoryQuery) {
     const to = query.to ?? clinicToday();
     const from = query.from ?? addDays(to, -29);

@@ -60,7 +60,6 @@ export class CreateBreakDto {
   @Matches(TIME_PATTERN)
   end: string;
 
-  /** For example "Обід". */
   @IsOptional()
   @IsString()
   @MaxLength(1000)

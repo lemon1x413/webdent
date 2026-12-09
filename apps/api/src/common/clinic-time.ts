@@ -35,7 +35,6 @@ export function clinicTime(date: string, minutes = 0): Date {
   return new Date(wall - offsetMinutes(guess) * 60_000);
 }
 
-/** `date` (YYYY-MM-DD) moved by `days` calendar days. */
 export const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 

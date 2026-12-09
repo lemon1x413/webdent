@@ -9,7 +9,6 @@ import { ApiError, api } from '@/lib/api';
 import { useRedirectIfSignedIn } from '@/lib/session';
 import styles from '../auth.module.css';
 
-/** FR-2 / UC-1: the clinic and its owner account are created together. */
 export default function RegisterPage() {
   const router = useRouter();
   useRedirectIfSignedIn('/');

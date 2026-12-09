@@ -7,7 +7,6 @@ import styles from './images.module.css';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 
-/** FR-16: the doctor of the visit attaches a JPEG or PNG up to 20 MB, with an optional comment. */
 export function ImageUpload(props: { visitId: string; onUploaded: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

@@ -15,7 +15,6 @@ import { findDoctor } from '../common/find-doctor';
 import { SetScheduleDto } from './dto/schedule.dto';
 import { CreateStaffDto, ListStaffQuery, UpdateStaffDto } from './dto/staff.dto';
 
-/** FR-5: the owner manages administrators and doctors, an administrator manages doctors. */
 const MANAGES: Record<Role, Role[]> = { OWNER: ['ADMIN', 'DOCTOR'], ADMIN: ['DOCTOR'], DOCTOR: [] };
 
 @Injectable()
@@ -94,7 +93,6 @@ export class StaffService {
     });
   }
 
-  /** A doctor sees the own hours; the owner and administrators see every doctor's. */
   async getSchedule(session: SessionPayload, doctorId: string) {
     if (session.role === 'DOCTOR' && session.sub !== doctorId) throw new ForbiddenException();
     await findDoctor(this.prisma.forClinic(session.clinicId), doctorId);

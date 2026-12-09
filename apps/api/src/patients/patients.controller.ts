@@ -4,7 +4,6 @@ import type { SessionPayload } from '../auth/session';
 import { CreatePatientDto, SearchPatientsQuery, UpdatePatientDto } from './dto/patient.dto';
 import { PatientsService } from './patients.service';
 
-/** Every role reads patient cards (UC-09); administrators and the owner keep them (UC-05). */
 @Controller('patients')
 export class PatientsController {
   constructor(private readonly patients: PatientsService) {}
