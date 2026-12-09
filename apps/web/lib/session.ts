@@ -15,7 +15,13 @@ import { createContext, useContext, useEffect } from 'react';
 export type Role = 'OWNER' | 'ADMIN' | 'DOCTOR';
 
 /** What GET /api/auth/me returns. */
-export type User = { id: string; clinicId: string; fullName: string; role: Role };
+export type User = {
+  id: string;
+  clinicId: string;
+  clinicName: string;
+  fullName: string;
+  role: Role;
+};
 
 export const ROLE_NAMES: Record<Role, string> = {
   OWNER: 'Власник',

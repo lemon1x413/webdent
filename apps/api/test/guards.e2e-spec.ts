@@ -50,7 +50,11 @@ describe('global JWT and role guards', () => {
       .set('Cookie', ownerCookie)
       .expect(200)
       .expect((res) =>
-        expect(res.body).toMatchObject({ role: 'OWNER', fullName: 'Guards Owner' }),
+        expect(res.body).toMatchObject({
+          role: 'OWNER',
+          fullName: 'Guards Owner',
+          clinicName: 'Guards',
+        }),
       ));
 
   it('lets only the listed roles through @Roles', async () => {

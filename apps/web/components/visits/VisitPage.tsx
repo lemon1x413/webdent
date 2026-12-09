@@ -106,7 +106,10 @@ export function VisitPage({ id }: { id: string }) {
         body: {
           toothChart: chart,
           diagnosis: diagnosis.trim() || null,
-          services: lines.map((l) => ({ serviceId: l.serviceId, quantity: l.quantity })),
+          services: lines.map((l) => ({
+            serviceId: l.serviceId,
+            quantity: Math.max(1, l.quantity),
+          })),
         },
       });
       if (finish) v = await api<Visit>(`/visits/${id}/complete`, { method: 'POST' });
@@ -176,14 +179,16 @@ export function VisitPage({ id }: { id: string }) {
                           type="number"
                           min={1}
                           max={32}
-                          value={l.quantity}
+                          // 0 stands for a field cleared while typing; it becomes 1 on leaving it.
+                          value={l.quantity || ''}
                           aria-label={`Кількість: ${l.name}`}
                           onChange={(e) =>
                             change(
                               l.serviceId,
-                              Math.min(32, Math.max(1, Number(e.target.value) || 1)),
+                              Math.min(32, Math.max(0, Math.trunc(Number(e.target.value)))),
                             )
                           }
+                          onBlur={() => l.quantity || change(l.serviceId, 1)}
                         />
                       ) : (
                         l.quantity

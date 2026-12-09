@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
+import { useUser } from '@/lib/session';
 import styles from '../page.module.css';
 
 /** FR-7: the owner downloads all clinic data and can delete the clinic with a 30-day grace period. */
 export function Settings() {
+  const { clinicName } = useUser();
   const [deleteAfter, setDeleteAfter] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -69,7 +71,7 @@ export function Settings() {
         <label>
           Назва клініки
           <input name="clinicName" maxLength={200} autoComplete="off" required />
-          <span className={styles.hint}>Точно так, як її вказано під час реєстрації.</span>
+          <span className={styles.hint}>Введіть: {clinicName}</span>
         </label>
         <label>
           Ваш пароль

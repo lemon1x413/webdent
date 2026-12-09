@@ -24,3 +24,10 @@ export function clinicClock(iso: string) {
   const [h, m] = clockFormat.format(at).split(':').map(Number);
   return { day: dayFormat.format(at), minutes: h * 60 + m };
 }
+
+/** `day` if it is a real YYYY-MM-DD calendar day (not 2026-13-45 or 2026-02-30), else undefined. */
+export function realDay(day: string | undefined) {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return undefined;
+  const time = Date.parse(`${day}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day) ? day : undefined;
+}

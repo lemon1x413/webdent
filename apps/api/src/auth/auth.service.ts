@@ -122,8 +122,13 @@ export class AuthService {
     });
   }
 
+  /** The clinic name too: the owner retypes it to delete the clinic. */
   async me(userId: string) {
-    return publicUser(await this.prisma.user.findUniqueOrThrow({ where: { id: userId } }));
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { clinic: { select: { name: true } } },
+    });
+    return { ...publicUser(user), clinicName: user.clinic.name };
   }
 
   async register(dto: RegisterDto) {
