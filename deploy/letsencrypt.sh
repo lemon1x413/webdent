@@ -3,7 +3,9 @@
 #   sh deploy/letsencrypt.sh issue   — the first real certificate (replaces the self-signed one)
 #   sh deploy/letsencrypt.sh renew   — renews it when due; put in cron daily
 set -e
-. deploy/.env
+# Only the two values needed here; sourcing the file fails on MAIL_FROM=Name <address>.
+DOMAIN=$(sed -n 's/^DOMAIN=//p' deploy/.env)
+CERTBOT_EMAIL=$(sed -n 's/^CERTBOT_EMAIL=//p' deploy/.env)
 compose="docker compose -f docker-compose.prod.yml --env-file deploy/.env"
 case "$1" in
   issue)
