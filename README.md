@@ -78,4 +78,4 @@ Daily jobs (`crontab -e`, from the repository folder, here `/opt/webdent`):
 0 4 * * * cd /opt/webdent && sh deploy/letsencrypt.sh renew
 ```
 
-`deploy/backup.sh` keeps 14 days of database dumps and image archives in `backups/`; the commands to restore them are at the top of the script.
+`deploy/backup.sh` keeps 7 days of database dumps and one current archive of the images in `backups/`; the commands to restore them are at the top of the script.

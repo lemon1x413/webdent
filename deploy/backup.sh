@@ -6,11 +6,11 @@
 #   docker compose -f docker-compose.prod.yml --env-file deploy/.env exec -T db \
 #     pg_restore -U webdent -d webdent --clean --if-exists < backups/db-<date>.dump
 #   docker compose -f docker-compose.prod.yml --env-file deploy/.env exec -T api \
-#     tar -xzf - -C /data < backups/uploads-<date>.tar.gz
+#     tar -xf - -C /data < backups/uploads.tar
 set -e
 compose="docker compose -f docker-compose.prod.yml --env-file deploy/.env"
 dir=${BACKUP_DIR:-backups}
-keep_days=${BACKUP_KEEP_DAYS:-14}
+keep_days=${BACKUP_KEEP_DAYS:-7}
 stamp=$(date +%Y-%m-%d_%H%M)
 mkdir -p "$dir"
 
@@ -18,10 +18,11 @@ mkdir -p "$dir"
 # other order could leave rows pointing to files that are not in the backup.
 $compose exec -T db pg_dump -U webdent -Fc webdent > "$dir/db-$stamp.dump.part"
 mv "$dir/db-$stamp.dump.part" "$dir/db-$stamp.dump"
-$compose exec -T api tar -czf - -C /data uploads > "$dir/uploads-$stamp.tar.gz.part"
-mv "$dir/uploads-$stamp.tar.gz.part" "$dir/uploads-$stamp.tar.gz"
+# Images are only added (and removed with their clinic), so one current copy is enough; a copy
+# per day would take the whole image store again every night. Not compressed: JPEG and PNG are.
+$compose exec -T api tar -cf - -C /data uploads > "$dir/uploads.tar.part"
+mv "$dir/uploads.tar.part" "$dir/uploads.tar"
 
-# Old copies go after the new ones are complete, so a failed night never leaves zero backups.
+# Old dumps go after the new ones are complete, so a failed night never leaves zero backups.
 find "$dir" -name 'db-*.dump' -mtime +"$keep_days" -delete
-find "$dir" -name 'uploads-*.tar.gz' -mtime +"$keep_days" -delete
 echo "$(date '+%F %T') backup $stamp done"
