@@ -32,6 +32,8 @@ const BY_MESSAGE: Record<string, string> = {
   'The visit is still in progress': 'Прийом ще не завершено, рахунку поки немає.',
   'The clinic is scheduled for deletion':
     'Клініку заплановано на видалення, вхід закрито. Власник може скасувати видалення за посиланням із листа.',
+  'The doctor has visits in progress; complete them first':
+    'У лікаря є розпочаті й не завершені прийоми. Видалити його можна, коли він їх завершить.',
   'Password or clinic name is incorrect': 'Неправильний пароль або назва клініки.',
   'Could not send the confirmation email, try again later':
     'Не вдалося надіслати лист із посиланням для скасування. Клініку не видалено, спробуйте пізніше.',

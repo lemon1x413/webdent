@@ -43,6 +43,11 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
   const [error, setError] = useState('');
   const [opened, setOpened] = useState<Appointment | null>(null);
   const [reload, setReload] = useState(0);
+
+  // Remembered for a year, so the sidebar link opens the view chosen last time (see view.ts).
+  useEffect(() => {
+    document.cookie = `scheduleView=${view}; path=/; max-age=31536000; samesite=lax`;
+  }, [view]);
   const doctorId = props.doctorId ?? doctors?.[0]?.id;
 
   useEffect(() => {
@@ -190,6 +195,7 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
                       key={a.id}
                       a={a}
                       onOpen={() => setOpened(a)}
+                      short={a.end - a.start <= 30}
                       style={{
                         top: ((a.start - top) / 60) * HOUR_PX + 3,
                         // 3px of air above and below, so back-to-back visits stay apart
@@ -219,36 +225,43 @@ export function Schedule(props: { date?: string; view: View; doctorId?: string }
   );
 }
 
-function Block(props: { a: Appointment; style: CSSProperties; onOpen: () => void }) {
-  const { a, style, onOpen } = props;
-  const time = `${formatTime(a.startsAt)}–${formatTime(a.endsAt)}`;
-  if (a.kind === 'BREAK' || !a.patient) {
-    return (
-      <button
-        type="button"
-        className={`${styles.block} ${styles.break}`}
-        style={style}
-        onClick={onOpen}
-      >
-        <strong>{a.note || 'Перерва'}</strong>
-        <span>{time}</span>
-      </button>
-    );
-  }
+function Block(props: {
+  a: Appointment;
+  short: boolean;
+  style: CSSProperties;
+  onOpen: () => void;
+}) {
+  const { a, short, style, onOpen } = props;
+  const visit = a.kind === 'VISIT' && a.patient;
+  const name = visit ? a.patient!.fullName : a.note || 'Перерва';
   return (
     <button
       type="button"
-      className={`${styles.block} ${styles[a.status]}`}
+      className={`${styles.block} ${visit ? styles[a.status] : styles.break} ${short ? styles.short : ''}`}
       style={style}
       onClick={onOpen}
-      title={[a.patient.fullName, a.patient.phone, STATUS[a.status], a.note]
-        .filter(Boolean)
-        .join('\n')}
+      title={
+        visit
+          ? [a.patient!.fullName, a.patient!.phone, STATUS[a.status], a.note]
+              .filter(Boolean)
+              .join('\n')
+          : undefined
+      }
     >
-      <strong>{a.patient.fullName}</strong>
-      <span>
-        {time} · {a.type?.name}
-      </span>
+      {/* A block of 30 minutes or less has room for one line: the start and the name. */}
+      {short ? (
+        <strong>
+          {formatTime(a.startsAt)} {name}
+        </strong>
+      ) : (
+        <>
+          <strong>{name}</strong>
+          <span>
+            {formatTime(a.startsAt)}–{formatTime(a.endsAt)}
+            {visit && a.type && ` · ${a.type.name}`}
+          </span>
+        </>
+      )}
     </button>
   );
 }

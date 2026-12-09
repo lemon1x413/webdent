@@ -7,8 +7,8 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { clinicToday } from '@/lib/clinic-time';
 import styles from '../page.module.css';
-import type { Patient } from '../patients/patient';
 import type { Staff } from '../staff/staff';
+import { PatientPicker } from './PatientPicker';
 import { type AppointmentType, SlotPicker, freshSlots, useSlots } from './slots';
 
 /** Figma «Admin create appointment» (UC-05): the time is picked from the doctor's free slots. */
@@ -20,10 +20,8 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
   const [typeId, setTypeId] = useState('');
   const [start, setStart] = useState('');
   const [patientId, setPatientId] = useState('');
-  const [search, setSearch] = useState('');
   const [doctors, setDoctors] = useState<Staff[]>([]);
   const [types, setTypes] = useState<AppointmentType[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { slots, setSlots, error: slotsError } = useSlots(doctorId, typeId, date);
@@ -35,14 +33,6 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
       (e: ApiError) => setError(e.message),
     );
   }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const query = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
-      api<Patient[]>(`/patients${query}`).then(setPatients, (e: ApiError) => setError(e.message));
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
 
   // A slot of another day, doctor or type means nothing here.
   useEffect(() => setStart(''), [doctorId, typeId, date]);
@@ -93,31 +83,7 @@ export function AppointmentForm(props: { date?: string; doctorId?: string }) {
               {error}
             </p>
           )}
-          <label>
-            Пацієнт
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Пошук за ПІБ або телефоном"
-            />
-            <select
-              aria-label="Пацієнт"
-              value={patientId}
-              onChange={(e) => setPatientId(e.target.value)}
-              required
-            >
-              <option value="">— оберіть пацієнта —</option>
-              {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.fullName}, {p.phone}
-                </option>
-              ))}
-            </select>
-            <span className={styles.hint}>
-              Немає в списку? <Link href="/patients/new">Додати пацієнта</Link>
-            </span>
-          </label>
+          <PatientPicker onChange={setPatientId} />
           <label>
             Лікар
             <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} required>
