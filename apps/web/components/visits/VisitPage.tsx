@@ -1,0 +1,261 @@
+'use client';
+
+import { Check, ChevronLeft, Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ApiError, api } from '@/lib/api';
+import { formatDate, formatMoney, formatTime } from '@/lib/format';
+import { useUser } from '@/lib/session';
+import page from '../page.module.css';
+import { type Chart, ToothChart } from './ToothChart';
+import styles from './visits.module.css';
+
+/** What GET /api/visits/:id returns. */
+type Visit = {
+  id: string;
+  toothChart: Chart;
+  diagnosis: string | null;
+  total: string;
+  completedAt: string | null;
+  services: { serviceId: string; name: string; price: string; quantity: number }[];
+  appointment: {
+    startsAt: string;
+    patient: { id: string; fullName: string };
+    doctor: { id: string; fullName: string };
+    type: { name: string } | null;
+  };
+};
+
+type PriceItem = { id: string; name: string; price: string; hidden: boolean };
+type Line = Visit['services'][number];
+
+/** Kopecks, so the running total before a save adds up exactly; the API's total is the real one. */
+const kop = (price: string) => Math.round(Number(price) * 100);
+
+/** Figma «Doctor Appointment» (UC-08): tooth chart, provided services, diagnosis, finishing. */
+export function VisitPage({ id }: { id: string }) {
+  const user = useUser();
+  const [visit, setVisit] = useState<Visit | null>(null);
+  const [chart, setChart] = useState<Chart>({});
+  const [diagnosis, setDiagnosis] = useState('');
+  const [lines, setLines] = useState<Line[]>([]);
+  const [priceList, setPriceList] = useState<PriceItem[]>([]);
+  const [adding, setAdding] = useState('');
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  function load(v: Visit) {
+    setVisit(v);
+    setChart(v.toothChart);
+    setDiagnosis(v.diagnosis ?? '');
+    setLines(v.services);
+  }
+
+  useEffect(() => {
+    api<Visit>(`/visits/${id}`).then(load, (e: ApiError) => setError(e.message));
+    api<PriceItem[]>('/price-list').then(
+      (all) => setPriceList(all.filter((s) => !s.hidden)),
+      (e: ApiError) => setError(e.message),
+    );
+  }, [id]);
+
+  if (!visit) return error ? <p className="error">{error}</p> : null;
+
+  // Only the doctor of the appointment writes the visit, and only until it is finished.
+  const editable = !visit.completedAt && visit.appointment.doctor.id === user.id;
+  const total = lines.reduce((sum, l) => sum + kop(l.price) * l.quantity, 0);
+  const a = visit.appointment;
+
+  function add() {
+    const item = priceList.find((s) => s.id === adding);
+    if (!item) return;
+    setLines((ls) =>
+      ls.some((l) => l.serviceId === item.id)
+        ? ls.map((l) =>
+            l.serviceId === item.id ? { ...l, quantity: Math.min(l.quantity + 1, 32) } : l,
+          )
+        : [...ls, { serviceId: item.id, name: item.name, price: item.price, quantity: 1 }],
+    );
+    setAdding('');
+    setSaved('');
+  }
+
+  const change = (serviceId: string, quantity: number | null) => {
+    setLines((ls) =>
+      quantity === null
+        ? ls.filter((l) => l.serviceId !== serviceId)
+        : ls.map((l) => (l.serviceId === serviceId ? { ...l, quantity } : l)),
+    );
+    setSaved('');
+  };
+
+  async function save(finish: boolean) {
+    if (finish && !confirm('Завершити прийом? Після цього змінити його вже не можна.')) return;
+    setBusy(true);
+    setError('');
+    setSaved('');
+    try {
+      let v = await api<Visit>(`/visits/${id}`, {
+        method: 'PUT',
+        body: {
+          toothChart: chart,
+          diagnosis: diagnosis.trim() || null,
+          services: lines.map((l) => ({ serviceId: l.serviceId, quantity: l.quantity })),
+        },
+      });
+      if (finish) v = await api<Visit>(`/visits/${id}/complete`, { method: 'POST' });
+      load(v);
+      setSaved(finish ? 'Прийом завершено. Рахунок передано адміністратору.' : 'Збережено.');
+    } catch (e) {
+      setError((e as ApiError).message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <h1>Прийом</h1>
+      <div className={`card ${page.toolbar}`}>
+        <Link className={page.back} href={`/patients/${a.patient.id}`}>
+          <ChevronLeft size={18} aria-hidden />
+          {a.patient.fullName}
+        </Link>
+        <span className={styles.muted}>
+          {formatDate(a.startsAt)}, {formatTime(a.startsAt)} · {a.doctor.fullName}
+          {a.type && ` · ${a.type.name}`}
+          {visit.completedAt && ' · Завершено'}
+        </span>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <section className="card">
+        <h2 className={styles.title}>Зубна формула</h2>
+        <ToothChart
+          chart={chart}
+          onChange={
+            editable
+              ? (c) => {
+                  setChart(c);
+                  setSaved('');
+                }
+              : undefined
+          }
+        />
+      </section>
+      <div className={styles.bottom}>
+        <section className="card">
+          <h2 className={styles.title}>Надані послуги</h2>
+          <div className={styles.lines}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Послуга</th>
+                  <th>К-сть</th>
+                  <th>Ціна</th>
+                  <th>Сума</th>
+                  {editable && <th />}
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l) => (
+                  <tr key={l.serviceId}>
+                    <td>{l.name}</td>
+                    <td>
+                      {editable ? (
+                        <input
+                          className={styles.qty}
+                          type="number"
+                          min={1}
+                          max={32}
+                          value={l.quantity}
+                          aria-label={`Кількість: ${l.name}`}
+                          onChange={(e) =>
+                            change(
+                              l.serviceId,
+                              Math.min(32, Math.max(1, Number(e.target.value) || 1)),
+                            )
+                          }
+                        />
+                      ) : (
+                        l.quantity
+                      )}
+                    </td>
+                    <td>{formatMoney(l.price)}</td>
+                    <td>{formatMoney(String((kop(l.price) * l.quantity) / 100))}</td>
+                    {editable && (
+                      <td>
+                        <button
+                          type="button"
+                          className="danger"
+                          aria-label={`Прибрати: ${l.name}`}
+                          onClick={() => change(l.serviceId, null)}
+                        >
+                          <Trash2 size={16} aria-hidden />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!lines.length && <p className={styles.muted}>Послуг ще немає.</p>}
+          {editable && (
+            <div className={styles.add}>
+              <select
+                aria-label="Послуга з прайс-листа"
+                value={adding}
+                onChange={(e) => setAdding(e.target.value)}
+              >
+                <option value="">— послуга з прайс-листа —</option>
+                {priceList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} — {formatMoney(s.price)}
+                  </option>
+                ))}
+              </select>
+              <button type="button" onClick={add} disabled={!adding}>
+                <Plus size={18} aria-hidden />
+                Додати
+              </button>
+            </div>
+          )}
+        </section>
+        <section className={`card ${styles.side}`}>
+          <label>
+            Діагноз і опис прийому
+            <textarea
+              value={diagnosis}
+              onChange={(e) => {
+                setDiagnosis(e.target.value);
+                setSaved('');
+              }}
+              maxLength={5000}
+              rows={7}
+              readOnly={!editable}
+            />
+          </label>
+          <p className={styles.total}>
+            Разом: <strong>{formatMoney(editable ? String(total / 100) : visit.total)}</strong>
+          </p>
+          {saved && <p className={styles.saved}>{saved}</p>}
+          {editable && (
+            <div className={styles.actions}>
+              <button type="button" onClick={() => save(false)} disabled={busy}>
+                Зберегти
+              </button>
+              <button type="button" className="primary" onClick={() => save(true)} disabled={busy}>
+                <Check size={18} aria-hidden />
+                Завершити прийом
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

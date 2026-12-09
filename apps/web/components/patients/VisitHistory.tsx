@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
@@ -39,7 +40,9 @@ export function VisitHistory({ patientId }: { patientId: string }) {
           <tbody>
             {visits.map((v) => (
               <tr key={v.id}>
-                <td>{formatDate(v.appointment.startsAt)}</td>
+                <td>
+                  <Link href={`/visits/${v.id}`}>{formatDate(v.appointment.startsAt)}</Link>
+                </td>
                 <td>{formatTime(v.appointment.startsAt)}</td>
                 <td>{v.appointment.doctor.fullName}</td>
                 <td>{v.appointment.type?.name ?? '—'}</td>

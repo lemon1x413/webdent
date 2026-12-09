@@ -1,0 +1,179 @@
+.title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.chart {
+  display: grid;
+  gap: 16px;
+}
+
+.brushes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.brushes button {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.brushes button[aria-pressed='true'] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background: var(--sidebar-active);
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  background: var(--fill, var(--card));
+}
+
+.jaws {
+  display: grid;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.teeth {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(36px, 1fr));
+  min-width: 600px;
+}
+
+/* The midline between the patient's right and left side. */
+.teeth > :nth-child(8) {
+  border-right: 2px solid var(--border);
+}
+
+.tooth {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tooth:disabled {
+  opacity: 1;
+}
+
+.tooth svg {
+  width: 28px;
+  height: 42px;
+}
+
+.flip {
+  transform: scaleY(-1);
+}
+
+.crown,
+.root {
+  fill: var(--card);
+  stroke: #8c9696;
+  stroke-width: 1.5;
+}
+
+/* Each state paints the part of the tooth it concerns. */
+.CARIES {
+  --fill: #f2a99f;
+}
+.FILLING {
+  --fill: #8fbde6;
+}
+.CROWN {
+  --fill: #efcf72;
+}
+.ROOT_CANAL {
+  --fill: #b9a3e3;
+}
+.IMPLANT {
+  --fill: #9aa5ad;
+}
+
+.CARIES .crown,
+.FILLING .crown,
+.CROWN .crown,
+.ROOT_CANAL .root,
+.IMPLANT .root {
+  fill: var(--fill);
+}
+
+.MISSING svg {
+  opacity: 0.35;
+}
+
+.MISSING path {
+  stroke-dasharray: 3 2;
+}
+
+.swatch.MISSING {
+  border-style: dashed;
+}
+
+.bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.lines {
+  overflow-x: auto;
+}
+
+.qty {
+  width: 72px;
+  padding: 6px 8px;
+}
+
+.add {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.total {
+  margin: 0;
+  font-size: 18px;
+}
+
+.saved {
+  margin: 0;
+  color: var(--success);
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 1200px) {
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -24,6 +24,8 @@ const BY_MESSAGE: Record<string, string> = {
   'Give the reason for cancelling a visit': 'Вкажіть причину скасування.',
   'Only a scheduled visit that has not started can be moved':
     'Перенести можна лише запланований прийом, який ще не почався.',
+  'Only a scheduled visit can be started': 'Почати можна лише запланований прийом.',
+  'A completed visit cannot be changed': 'Завершений прийом змінити не можна.',
   'A visit that has started or ended cannot be cancelled':
     'Прийом, який уже почався або завершився, скасувати не можна.',
 };

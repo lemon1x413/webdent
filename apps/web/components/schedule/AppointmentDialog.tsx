@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { clinicClock, clinicToday } from '@/lib/clinic-time';
@@ -35,6 +36,7 @@ export function AppointmentDialog(props: {
   onChanged: () => void;
 }) {
   const a = props.appointment;
+  const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>('view');
   const [date, setDate] = useState(clinicClock(a.startsAt).day);
@@ -70,6 +72,18 @@ export function AppointmentDialog(props: {
         setStart('');
       }
       setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  /** UC-08: starting twice returns the same visit, so this also reopens a started or finished one. */
+  async function openVisit() {
+    setBusy(true);
+    try {
+      const visit = await api<{ id: string }>('/visits', { body: { appointmentId: a.id } });
+      router.push(`/visits/${visit.id}`);
+    } catch (e) {
+      setError((e as ApiError).message);
       setBusy(false);
     }
   }
@@ -116,6 +130,11 @@ export function AppointmentDialog(props: {
             {!props.mine && open && a.kind === 'VISIT' && (
               <button type="button" onClick={() => setMode('move')}>
                 Перенести
+              </button>
+            )}
+            {props.mine && a.kind === 'VISIT' && a.status !== 'NO_SHOW' && (
+              <button type="button" className="primary" disabled={busy} onClick={openVisit}>
+                {open ? 'Почати прийом' : 'Переглянути прийом'}
               </button>
             )}
             {canNoShow && (
