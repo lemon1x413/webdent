@@ -1,0 +1,78 @@
+# Production: docker compose -f docker-compose.prod.yml --env-file deploy/.env up -d --build
+# Only nginx is published; PostgreSQL, the API and the web app are reachable inside the network only.
+name: webdent-prod
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: webdent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in deploy/.env}
+      POSTGRES_DB: webdent
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U webdent']
+      interval: 5s
+      retries: 10
+
+  # Applies database migrations, then exits; the API starts only after it succeeds.
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: build }
+    working_dir: /app/apps/api
+    command: npx prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://webdent:${POSTGRES_PASSWORD}@db:5432/webdent
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://webdent:${POSTGRES_PASSWORD}@db:5432/webdent
+      JWT_SECRET: ${JWT_SECRET:?set it in deploy/.env}
+      WEB_URL: https://${DOMAIN}
+      SMTP_HOST: ${SMTP_HOST:?set it in deploy/.env}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set it in deploy/.env}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./deploy/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/nginx/self-signed.sh:/docker-entrypoint.d/05-self-signed.sh:ro
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    depends_on: [api, web]
+
+  # Issues and renews the certificate through deploy/letsencrypt.sh; not started with `up`.
+  certbot:
+    image: certbot/certbot
+    profiles: [certbot]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+
+volumes:
+  db-data:
+  uploads:
+  letsencrypt:
+  certbot-www:

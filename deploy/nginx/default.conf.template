@@ -1,0 +1,49 @@
+# ${DOMAIN} is filled in by the nginx image from the environment at start.
+server {
+    listen 80;
+    server_name ${DOMAIN};
+
+    # Let's Encrypt checks the domain here (certbot --webroot).
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+
+    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+
+    # A 20 MB image plus the form around it (FR-16); the API checks the exact limit.
+    client_max_body_size 21m;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+
+    # Names are looked up per request (Docker's DNS), so nginx starts and keeps running while
+    # the API or the web app restarts, instead of failing on a missing upstream.
+    resolver 127.0.0.11 valid=10s;
+    set $api http://api:3001;
+    set $web http://web:3000;
+
+    # One origin for the pages and the API, so the session cookie works without CORS (A13).
+    location /api/ {
+        proxy_pass $api;
+    }
+
+    location / {
+        proxy_pass $web;
+    }
+}

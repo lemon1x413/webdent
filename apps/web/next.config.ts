@@ -1,6 +1,10 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // The Docker image runs .next/standalone; the root is the monorepo, where node_modules live.
+  output: 'standalone',
+  outputFileTracingRoot: path.join(__dirname, '../../'),
   // The token in the address must not leak to other sites through the Referer header.
   async headers() {
     return [
