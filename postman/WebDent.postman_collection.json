@@ -33,9 +33,7 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "pm.test('Статус 201', () => pm.response.to.have.status(201));"
-                ]
+                "exec": ["pm.test('Статус 201', () => pm.response.to.have.status(201));"]
               }
             }
           ],
@@ -49,13 +47,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             },
             "body": {
               "mode": "raw",
@@ -75,9 +68,7 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "pm.test('Статус 401', () => pm.response.to.have.status(401));"
-                ]
+                "exec": ["pm.test('Статус 401', () => pm.response.to.have.status(401));"]
               }
             }
           ],
@@ -91,13 +82,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -134,13 +120,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -172,13 +153,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
             }
           }
         }
@@ -194,9 +170,7 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "pm.test('Статус 201', () => pm.response.to.have.status(201));"
-                ]
+                "exec": ["pm.test('Статус 201', () => pm.response.to.have.status(201));"]
               }
             }
           ],
@@ -210,12 +184,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff"]
             },
             "body": {
               "mode": "raw",
@@ -252,12 +222,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff"]
             },
             "body": {
               "mode": "raw",
@@ -294,14 +260,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/staff/{{doctorId}}/schedule",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "staff",
-                "{{doctorId}}",
-                "schedule"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["staff", "{{doctorId}}", "schedule"]
             },
             "body": {
               "mode": "raw",
@@ -338,12 +298,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/appointment-types",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "appointment-types"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["appointment-types"]
             },
             "body": {
               "mode": "raw",
@@ -380,12 +336,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/price-list",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "price-list"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["price-list"]
             },
             "body": {
               "mode": "raw",
@@ -427,13 +379,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -470,12 +417,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/patients",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "patients"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["patients"]
             },
             "body": {
               "mode": "raw",
@@ -507,12 +450,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/patients?search=0501112233",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "patients"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["patients"],
               "query": [
                 {
                   "key": "search",
@@ -542,13 +481,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/appointments/slots?doctorId={{doctorId}}&typeId={{typeId}}&date={{day}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "appointments",
-                "slots"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["appointments", "slots"],
               "query": [
                 {
                   "key": "doctorId",
@@ -590,12 +524,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/appointments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "appointments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["appointments"]
             },
             "body": {
               "mode": "raw",
@@ -632,12 +562,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/appointments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "appointments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["appointments"]
             },
             "body": {
               "mode": "raw",
@@ -679,13 +605,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -722,12 +643,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/visits",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "visits"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["visits"]
             },
             "body": {
               "mode": "raw",
@@ -764,13 +681,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/visits/{{visitId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "visits",
-                "{{visitId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["visits", "{{visitId}}"]
             },
             "body": {
               "mode": "raw",
@@ -802,14 +714,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/visits/{{visitId}}/complete",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "visits",
-                "{{visitId}}",
-                "complete"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["visits", "{{visitId}}", "complete"]
             }
           }
         },
@@ -820,9 +726,7 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "pm.test('Статус 403', () => pm.response.to.have.status(403));"
-                ]
+                "exec": ["pm.test('Статус 403', () => pm.response.to.have.status(403));"]
               }
             }
           ],
@@ -831,12 +735,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/invoices",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "invoices"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["invoices"]
             }
           }
         }
@@ -869,13 +769,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "body": {
               "mode": "raw",
@@ -907,13 +802,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/invoices/{{visitId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "invoices",
-                "{{visitId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["invoices", "{{visitId}}"]
             }
           }
         },
@@ -941,12 +831,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["payments"]
             },
             "body": {
               "mode": "raw",
@@ -966,9 +852,7 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "pm.test('Статус 409', () => pm.response.to.have.status(409));"
-                ]
+                "exec": ["pm.test('Статус 409', () => pm.response.to.have.status(409));"]
               }
             }
           ],
@@ -982,12 +866,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["payments"]
             },
             "body": {
               "mode": "raw",
@@ -1019,12 +899,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/payments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "payments"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["payments"]
             }
           }
         }
@@ -1040,9 +916,7 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "pm.test('Статус 204', () => pm.response.to.have.status(204));"
-                ]
+                "exec": ["pm.test('Статус 204', () => pm.response.to.have.status(204));"]
               }
             }
           ],
@@ -1051,13 +925,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "logout"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
             }
           }
         },
@@ -1068,9 +937,7 @@
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "pm.test('Статус 401', () => pm.response.to.have.status(401));"
-                ]
+                "exec": ["pm.test('Статус 401', () => pm.response.to.have.status(401));"]
               }
             }
           ],
@@ -1079,13 +946,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
             }
           }
         }
