@@ -22,10 +22,8 @@
                   "pm.collectionVariables.set('ownerEmail', `owner-${runId}@example.test`);",
                   "pm.collectionVariables.set('adminEmail', `admin-${runId}@example.test`);",
                   "pm.collectionVariables.set('doctorEmail', `doctor-${runId}@example.test`);",
-                  "// Найближчий понеділок: робочий день лікаря і завжди в майбутньому.",
-                  "const d = new Date();",
-                  "d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7));",
-                  "pm.collectionVariables.set('day', d.toISOString().slice(0, 10));"
+                  "// Сьогодні за київським часом: почати прийом можна лише в день запису.",
+                  "pm.collectionVariables.set('day', new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' }));"
                 ]
               }
             },
@@ -237,7 +235,7 @@
           }
         },
         {
-          "name": "Графік лікаря пн–пт 09:00–18:00",
+          "name": "Графік лікаря: щодня цілодобово",
           "event": [
             {
               "listen": "test",
@@ -245,7 +243,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Статус 200', () => pm.response.to.have.status(200));",
-                  "pm.test('5 робочих днів', () => pm.expect(pm.response.json()).to.have.length(5));"
+                  "pm.test('7 робочих днів', () => pm.expect(pm.response.json()).to.have.length(7));"
                 ]
               }
             }
@@ -265,7 +263,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"days\": [\n    {\n      \"weekday\": 1,\n      \"start\": \"09:00\",\n      \"end\": \"18:00\"\n    },\n    {\n      \"weekday\": 2,\n      \"start\": \"09:00\",\n      \"end\": \"18:00\"\n    },\n    {\n      \"weekday\": 3,\n      \"start\": \"09:00\",\n      \"end\": \"18:00\"\n    },\n    {\n      \"weekday\": 4,\n      \"start\": \"09:00\",\n      \"end\": \"18:00\"\n    },\n    {\n      \"weekday\": 5,\n      \"start\": \"09:00\",\n      \"end\": \"18:00\"\n    }\n  ]\n}",
+              "raw": "{\n  \"days\": [\n    {\n      \"weekday\": 1,\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    },\n    {\n      \"weekday\": 2,\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    },\n    {\n      \"weekday\": 3,\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    },\n    {\n      \"weekday\": 4,\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    },\n    {\n      \"weekday\": 5,\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    },\n    {\n      \"weekday\": 6,\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    },\n    {\n      \"weekday\": 7,\n      \"start\": \"00:00\",\n      \"end\": \"24:00\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -471,7 +469,9 @@
                 "exec": [
                   "pm.test('Статус 200', () => pm.response.to.have.status(200));",
                   "const { slots } = pm.response.json();",
-                  "pm.test('Перший слот о 09:00', () => pm.expect(slots[0]).to.eql('09:00'));"
+                  "// shortcut: після 23:30 за Києвом вільного часу на сьогодні немає, тож запускати колекцію раніше.",
+                  "pm.test('Є вільний час сьогодні', () => pm.expect(slots).to.not.be.empty);",
+                  "pm.collectionVariables.set('start', slots[0]);"
                 ]
               }
             }
@@ -501,7 +501,7 @@
           }
         },
         {
-          "name": "Записати на 09:00",
+          "name": "Записати на перший вільний час",
           "event": [
             {
               "listen": "test",
@@ -529,7 +529,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"typeId\": \"{{typeId}}\",\n  \"date\": \"{{day}}\",\n  \"start\": \"09:00\",\n  \"patientId\": \"{{patientId}}\"\n}",
+              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"typeId\": \"{{typeId}}\",\n  \"date\": \"{{day}}\",\n  \"start\": \"{{start}}\",\n  \"patientId\": \"{{patientId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -539,7 +539,7 @@
           }
         },
         {
-          "name": "Повторний запис на 09:00 — конфлікт",
+          "name": "Повторний запис на той самий час — конфлікт",
           "event": [
             {
               "listen": "test",
@@ -547,7 +547,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Статус 409', () => pm.response.to.have.status(409));",
-                  "pm.test('Пропонує вільний час', () => pm.expect(pm.response.json().slots).to.not.include('09:00'));"
+                  "pm.test('Пропонує вільний час', () => pm.expect(pm.response.json().slots).to.not.include(pm.collectionVariables.get('start')));"
                 ]
               }
             }
@@ -567,7 +567,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"typeId\": \"{{typeId}}\",\n  \"date\": \"{{day}}\",\n  \"start\": \"09:00\",\n  \"patientId\": \"{{patientId}}\"\n}",
+              "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"typeId\": \"{{typeId}}\",\n  \"date\": \"{{day}}\",\n  \"start\": \"{{start}}\",\n  \"patientId\": \"{{patientId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
