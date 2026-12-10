@@ -19,6 +19,7 @@
       "Invalid email or password": "Неправильна пошта або пароль.",
       "Email is already registered": "Ця пошта вже зареєстрована.",
       "Working hours follow the 15-minute grid": "Час роботи має бути кратним 15 хвилинам: 09:00, 09:15, 09:30…",
+      "Duration follows the 15-minute grid": "Тривалість має бути кратною 15 хвилинам: 15, 30, 45…",
       "A day must end after it starts": "Кінець робочого дня має бути пізніше за початок.",
       "The link is invalid or has expired": "Посилання недійсне або застаріло. Попросіть новий лист.",
       "The doctor is already busy at this time": "Цей час щойно зайняли. Оберіть інший вільний час.",
@@ -316,7 +317,17 @@
     "clinicName": "Назва клініки",
     "typeName": "Введіть: {name}",
     "password": "Ваш пароль",
-    "remove": "Видалити клініку"
+    "remove": "Видалити клініку",
+    "types": {
+      "title": "Типи прийому",
+      "name": "Назва",
+      "duration": "Тривалість, хв",
+      "hidden": "· приховано",
+      "hide": "Приховати",
+      "show": "Показати",
+      "add": "Додати тип",
+      "empty": "Типів прийому ще немає: без них записати пацієнта не вийде."
+    }
   },
   "teeth": {
     "states": {

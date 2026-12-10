@@ -8,6 +8,7 @@ import { ApiError, api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useUser } from '@/lib/session';
 import styles from '../page.module.css';
+import { AppointmentTypes } from './AppointmentTypes';
 
 export function Settings() {
   const t = useTranslations('settings');
@@ -48,7 +49,8 @@ export function Settings() {
   return (
     <>
       <h1>{t('title')}</h1>
-      <section className={`card ${styles.form}`}>
+      <AppointmentTypes />
+      <section className={`card ${styles.form} ${styles.section}`}>
         <h2 className={styles.sectionTitle}>{t('export')}</h2>
         <p>{t('exportText')}</p>
         {/* A plain link: the browser downloads the file with the session cookie. */}
