@@ -106,15 +106,16 @@ describe('isolation between clinics', () => {
   });
 
   it.each([
-    ['/api/patients', 'Patient'],
-    ['/api/staff', 'ClinicB Owner'],
-    ['/api/appointment-types', 'Treatment'],
-    ['/api/price-list', 'Filling'],
-  ])('lists from %s only rows of the own clinic', async (url, onlyName) => {
+    ['/api/patients', ['Patient']],
+    ['/api/staff', ['ClinicB Owner']],
+    // Every clinic starts with the default types, so B's own defaults are listed too.
+    ['/api/appointment-types', ['Treatment', 'Консультація', 'Лікування', 'Професійна чистка']],
+    ['/api/price-list', ['Filling']],
+  ])('lists from %s only rows of the own clinic', async (url, ownNames) => {
     const res = await request(app.getHttpServer()).get(url).set('Cookie', b.cookie).expect(200);
     expect(
       res.body.map((row: { fullName?: string; name?: string }) => row.fullName ?? row.name),
-    ).toEqual([onlyName]);
+    ).toEqual(ownNames);
     expect(JSON.stringify(res.body)).not.toContain(a.clinicId);
   });
 

@@ -15,6 +15,11 @@ import { SessionPayload } from './session';
 
 const RESET_TTL_MS = 60 * 60 * 1000;
 const RESET_EMAILS_PER_HOUR = 3;
+const DEFAULT_APPOINTMENT_TYPES = [
+  { name: 'Консультація', durationMinutes: 30 },
+  { name: 'Лікування', durationMinutes: 60 },
+  { name: 'Професійна чистка', durationMinutes: 45 },
+];
 
 @Injectable()
 export class AuthService {
@@ -135,6 +140,8 @@ export class AuthService {
       this.prisma.clinic.create({
         data: {
           name: dto.clinicName.trim(),
+          // Without a type nothing can be booked; the owner edits the list in the settings.
+          appointmentTypes: { createMany: { data: DEFAULT_APPOINTMENT_TYPES } },
           users: {
             create: {
               role: 'OWNER',

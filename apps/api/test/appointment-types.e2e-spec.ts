@@ -44,9 +44,9 @@ describe('/api/appointment-types', () => {
       .expect(200);
 
     const res = await list(adminCookie);
-    expect(res.body).toEqual([
-      expect.objectContaining({ name: 'Консультація', durationMinutes: 45, hidden: true }),
-    ]);
+    expect(res.body).toContainEqual(
+      expect.objectContaining({ id: created.body.id, durationMinutes: 45, hidden: true }),
+    );
   });
 
   it('rejects durations off the 15-minute grid or out of range', async () => {

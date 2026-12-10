@@ -28,6 +28,12 @@ describe('POST /api/auth/register', () => {
     const owner = await prisma.user.findUniqueOrThrow({ where: { id: res.body.userId } });
     expect(owner).toMatchObject({ clinicId: res.body.clinicId, role: 'OWNER', email });
     expect(owner.passwordHash).toMatch(/^\$argon2id\$/);
+    const types = await prisma.forClinic(res.body.clinicId).appointmentType.findMany();
+    expect(types.map((t) => t.name).sort()).toEqual([
+      'Консультація',
+      'Лікування',
+      'Професійна чистка',
+    ]);
   });
 
   it('rejects the same email in another letter case', () =>
