@@ -36,6 +36,7 @@
       "A visit can be started on its day": "Почати прийом можна в день запису.",
       "The doctor has upcoming appointments; move or cancel them first": "У лікаря є майбутні записи. Видалити його можна, коли їх перенесуть до іншого лікаря або скасують.",
       "The doctor has visits in progress; complete them first": "У лікаря є розпочаті й не завершені прийоми. Видалити його можна, коли він їх завершить.",
+      "Current password is incorrect": "Неправильний поточний пароль.",
       "Password or clinic name is incorrect": "Неправильний пароль або назва клініки.",
       "Could not send the confirmation email, try again later": "Не вдалося надіслати лист із посиланням для скасування. Клініку не видалено, спробуйте пізніше.",
       "Attach a JPEG or PNG file": "Оберіть файл знімка у форматі JPEG або PNG.",
@@ -57,6 +58,7 @@
     "billing": "Оплати",
     "priceList": "Прайс-лист",
     "settings": "Налаштування",
+    "password": "Змінити пароль",
     "logout": "Вийти",
     "forbidden": "Цей розділ недоступний для вашої ролі."
   },
@@ -100,6 +102,11 @@
       "repeat": "Повторіть пароль",
       "submit": "Зберегти пароль",
       "busy": "Збереження…"
+    },
+    "change": {
+      "title": "Зміна пароля",
+      "current": "Поточний пароль",
+      "done": "Пароль змінено. На інших пристроях потрібно ввійти знову."
     },
     "cancelDeletion": {
       "done": "Видалення скасовано. Клініка працює як раніше, усі працівники можуть увійти.",

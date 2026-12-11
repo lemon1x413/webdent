@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOut } from 'lucide-react';
+import { KeyRound, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
@@ -64,6 +64,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <div className={styles.user}>
             <span className={styles.name}>{user.fullName}</span>
             <span className={styles.role}>{tRole(user.role)}</span>
+            <Link className={styles.account} href="/password">
+              <KeyRound size={16} aria-hidden />
+              {t('password')}
+            </Link>
             <button className={styles.logout} onClick={logout}>
               <LogOut size={16} aria-hidden />
               {t('logout')}

@@ -69,10 +69,23 @@
   color: var(--muted);
 }
 
+.account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.account:hover {
+  color: var(--text);
+}
+
 .logout {
   justify-content: flex-start;
   gap: 6px;
-  margin-top: 8px;
   padding: 6px 0;
   background: none;
   color: var(--muted);
