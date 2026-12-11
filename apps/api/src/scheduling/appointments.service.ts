@@ -63,7 +63,7 @@ export class AppointmentsService {
   }
 
   /**
-   * UC-05. The EXCLUDE constraint on Appointment is the real guard against double booking: two
+   * UC-06. The EXCLUDE constraint on Appointment is the real guard against double booking: two
    * administrators who pick the same slot at once both pass the checks here, and one gets 409.
    */
   async book(clinicId: string, dto: CreateAppointmentDto) {
@@ -90,7 +90,7 @@ export class AppointmentsService {
     );
   }
 
-  /** UC-06. The visit keeps its length: a later change of the type duration does not touch it. */
+  /** FR-11. The visit keeps its length: a later change of the type duration does not touch it. */
   async reschedule(clinicId: string, id: string, dto: RescheduleAppointmentDto) {
     const db = this.prisma.forClinic(clinicId);
     const current = await db.appointment.findFirst({ where: { id } });
